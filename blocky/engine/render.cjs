@@ -12,6 +12,14 @@ const { chromium } = require("playwright");
 
 const BLOCKY = path.resolve(__dirname, "..");
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
+// live activity for the dashboard (blocky/pipeline/events.py format)
+function emit(kind, obj = {}) {
+  if (!process.env.BLOCKY_EVENTS) return;
+  try { fs.appendFileSync(process.env.BLOCKY_EVENTS, JSON.stringify({ t: Date.now() / 1000, kind, ...obj }) + "\n"); } catch (e) { /* best effort */ }
+}
+function livePeek(dir, w, buf) { // latest frame per worker, swapped in atomically
+  try { fs.mkdirSync(dir, { recursive: true }); const f = path.join(dir, `w${w}.jpg`); fs.writeFileSync(f + ".tmp", buf); fs.renameSync(f + ".tmp", f); } catch (e) { /* ignore */ }
+}
 const MIME = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".ttf": "font/ttf", ".wav": "audio/wav", ".png": "image/png" };
 
 function serve() {
@@ -38,7 +46,7 @@ async function openPage(browser, port, rel) {
 
 const launch = () => chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
 
-async function renderSegment(browser, port, rel, f0, f1, outFile, fps) {
+async function renderSegment(browser, port, rel, f0, f1, outFile, fps, w = 0, liveDir = null) {
   const page = await openPage(browser, port, rel);
   const ff = spawn(FFMPEG, ["-y", "-v", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
     "-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p", "-r", String(fps), outFile], { stdio: ["pipe", "inherit", "inherit"] });
@@ -48,6 +56,10 @@ async function renderSegment(browser, port, rel, f0, f1, outFile, fps) {
     const buf = await stage.screenshot({ type: "jpeg", quality: 92 });
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
     if ((i - f0) % 150 === 0) console.log(`  frames ${i}/${f1}`);
+    if ((i - f0) % 15 === 0 || i === f1 - 1) {
+      emit("progress", { stage: "render", worker: w, done: i - f0 + 1, total: f1 - f0, msg: `worker ${w + 1}: เฟรม ${i + 1}` });
+      if (liveDir) livePeek(liveDir, w, buf);
+    }
   }
   ff.stdin.end();
   await new Promise((r, j) => ff.on("close", (c) => (c ? j(new Error("ffmpeg " + c)) : r())));
@@ -70,8 +82,10 @@ async function main() {
   try {
     if (mode === "video") {
       const fps = tl.fps, n = Math.ceil(tl.duration * fps);
+      emit("log", { stage: "render", msg: `เริ่มเรนเดอร์ ${n} เฟรม` });
       const workers = Math.max(1, +(process.env.WORKERS || (extra && extra.replace("--workers=", "")) || require("os").cpus().length));
       const per = Math.ceil(n / workers);
+      emit("render_plan", { stage: "render", workers, frames: n, msg: `แบ่งงานให้นักวาด ${workers} คน` });
       const segs = [];
       const t0 = process.hrtime.bigint();
       // one browser per worker: a shared browser serialises all WebGL work on one GPU process
@@ -79,7 +93,7 @@ async function main() {
         const f0 = w * per, f1 = Math.min(n, f0 + per), file = path.join(out, `seg${w}.mp4`);
         segs.push(file);
         const b = w === 0 ? browser : await launch();
-        try { await renderSegment(b, port, rel, f0, f1, file, fps); } finally { if (b !== browser) await b.close(); }
+        try { await renderSegment(b, port, rel, f0, f1, file, fps, w, path.join(out, "live")); } finally { if (b !== browser) await b.close(); }
       }));
       fs.writeFileSync(path.join(out, "segs.txt"), segs.map((s) => `file '${s}'`).join("\n"));
       await new Promise((r, j) => spawn(FFMPEG, ["-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", path.join(out, "segs.txt"),
@@ -87,6 +101,7 @@ async function main() {
         "-t", String(tl.duration), "-movflags", "+faststart", path.join(out, "draft.mp4")], { stdio: "inherit" })
         .on("close", (c) => (c ? j(new Error("mux " + c)) : r())));
       segs.forEach((s) => fs.unlinkSync(s)); fs.unlinkSync(path.join(out, "segs.txt"));
+      emit("log", { stage: "render", msg: `draft.mp4 พร้อม (${n} เฟรม)`, file: "draft.mp4" });
       console.log(`  draft.mp4: ${n} frames in ${(Number(process.hrtime.bigint() - t0) / 1e9).toFixed(0)}s`);
     } else if (mode === "snap") {
       const dir = path.join(out, "snaps"); fs.mkdirSync(dir, { recursive: true });
@@ -97,7 +112,9 @@ async function main() {
       for (const it of times) {
         const [name, t] = Array.isArray(it) ? it : [String(it), it];
         await page.evaluate((x) => window.renderAt(x), t);
-        await stage.screenshot({ path: path.join(dir, `${String(t.toFixed(2)).padStart(6, "0")}_${name}.png`) });
+        const fname = `${String(t.toFixed(2)).padStart(6, "0")}_${name}.png`;
+        await stage.screenshot({ path: path.join(dir, fname) });
+        emit("snap", { stage: "snap", file: "snaps/" + fname, line: name, at: t, msg: `ถ่ายช็อต ${name}` });
       }
       console.log(`  ${times.length} snapshots -> ${dir}`);
     } else if (mode === "cover") {
@@ -105,6 +122,7 @@ async function main() {
       const shot = tl.shots.find((s) => s.line === (tl.cover_line || "l08")) || tl.shots[0];
       await page.evaluate((t) => window.coverAt(t), shot.huss_t || (tl.lines.find((l) => l.id === shot.line).huss[0] || shot.start + 1) + 0.05);
       await (await page.$("#stage")).screenshot({ path: path.join(out, "cover.png") });
+      emit("log", { stage: "cover", msg: "ปกพร้อม", file: "cover.png" });
       console.log("  cover.png written");
     }
   } finally {
