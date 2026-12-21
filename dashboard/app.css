@@ -52,3 +52,4 @@ video{width:100%;max-width:300px;border-radius:10px;background:#000}audio{width:
  video{display:block;margin:0 auto;max-width:100%!important}
 }
 .small div,.small{line-height:1.65}
+.studio-link{padding:8px 14px;border-radius:9px;color:#111;background:#ffd23f;font-weight:600;text-decoration:none;white-space:nowrap;margin-left:auto}

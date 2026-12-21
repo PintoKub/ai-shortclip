@@ -36,6 +36,7 @@ if str(ROOT) not in sys.path:  # the service starts in dashboard/'s parent but r
     sys.path.insert(0, str(ROOT))
 DB_PATH = Path(os.environ.get("SHORTCLIP_DB", ROOT / "db/shortclip.db"))
 HTML = Path(__file__).with_name("index.html")
+BLOCKY_HTML = Path(__file__).with_name("blocky.html")
 LOGIN_HTML = Path(__file__).with_name("login.html")
 PASS_FILE = Path(os.environ.get("SHORTCLIP_DASH_PASS", ROOT / ".dashboard_pass"))
 SECRET_FILE = ROOT / "db/.dashboard_secret"
@@ -409,6 +410,13 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as exc:
                     return self.json_response({"error": str(exc)}, 400)
                 return self.json_response({"ok": True, "roles": {r: m.get(r) for r in m.get("roles", {})}})
+            match = re.fullmatch(r"/api/blocky/(new|check|approve|unapprove|build|stop)", path)
+            if match:
+                from dashboard import blocky_studio as bs
+                try:
+                    return self.json_response(bs.action(str(body.get("s", "")), int(body.get("e", 0)), match.group(1), body))
+                except bs.StudioError as exc:
+                    return self.json_response({"error": str(exc)}, 400)
             match = re.fullmatch(r"/api/plan/(\d+)/([a-z-]+)", path)
             if match and match.group(2) in PLAN_ACTIONS:
                 return self.plan_action(int(match.group(1)), match.group(2), body)
@@ -794,7 +802,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not found:
                     return self.json_response({"error": "forbidden"}, 403)
                 return self.media(str(found), allow_public=True)
-            if path in ("/app.js", "/app.css", "/publish.js", "/bible_edit.js", "/edit_stages.js", "/thumbs.js") and self.authed():
+            if path in ("/app.js", "/app.css", "/publish.js", "/bible_edit.js", "/edit_stages.js", "/thumbs.js",
+                        "/studio.js", "/studio.css") and self.authed():
                 f = Path(__file__).with_name(path.lstrip("/"))
                 raw = f.read_bytes()
                 self.send_response(200)
@@ -811,6 +820,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json_response({"error": "login required"}, 401)
             if path == "/":
                 return self.file_response(HTML)
+            if path == "/blocky":
+                return self.file_response(BLOCKY_HTML)
+            if path.startswith("/api/blocky/"):
+                return self.blocky_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
             match = re.fullmatch(r"/api/episode/(\d+)/script", path)
             if match:
                 rows = query("SELECT script_json FROM episodes WHERE id=?", (int(match.group(1)),))
@@ -933,6 +946,27 @@ class Handler(BaseHTTPRequestHandler):
             return self.json_response({"error": "not found"}, 404)
         except (sqlite3.Error, OSError, ValueError) as exc:
             return self.json_response({"error": str(exc)}, 500)
+
+    def blocky_get(self, path: str, q: dict):
+        from dashboard import blocky_studio as bs
+        try:
+            if path == "/api/blocky/font":
+                name = q.get("f", "")
+                if name not in ("Kanit-Bold.ttf", "Kanit-SemiBold.ttf"):
+                    raise bs.StudioError("not found")
+                return bs.send_file(self, ROOT / "blocky/engine/fonts" / name)
+            if path == "/api/blocky/series":
+                return self.json_response(bs.list_series())
+            s, e = q.get("s", ""), int(q.get("e") or 0)
+            if path == "/api/blocky/ep":
+                return self.json_response(bs.episode(s, e))
+            if path == "/api/blocky/events":
+                return self.json_response(bs.events(s, e, int(q.get("since", -1))))
+            if path == "/api/blocky/file":
+                return bs.send_file(self, bs.file_path(s, e, q.get("f", "")))
+        except bs.StudioError as exc:
+            return self.json_response({"error": str(exc)}, 400 if "not found" not in str(exc) else 404)
+        return self.json_response({"error": "not found"}, 404)
 
     @staticmethod
     def episode_dir_of(eid: int):

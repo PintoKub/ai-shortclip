@@ -10,3 +10,4 @@ services:
       - ./db:/app/db
       - ./plans:/app/plans
       - ./secrets:/app/secrets
+      - ./blocky/series:/app/blocky/series   # blocky episodes + their renders (out/)

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocky Studio · AI ShortClip</title>
+<link rel="stylesheet" href="/studio.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="cube"></span>Blocky Studio</div>
+  <select id="seriesSel" aria-label="ซีรีส์"></select>
+  <div class="grow"></div>
+  <span id="liveDot" class="live off">● ว่าง</span>
+  <a class="ghost" href="/">แดชบอร์ดเดิม</a>
+</header>
+
+<div class="layout">
+  <aside class="side">
+    <section class="card" id="seriesCard"></section>
+    <section class="card">
+      <h3>ตอนที่ทำแล้ว</h3>
+      <div id="epList" class="eplist"></div>
+      <button class="btn primary wide" id="newEpBtn">✨ สร้างตอนใหม่</button>
+    </section>
+    <section class="card">
+      <h3>แผนซีซัน</h3>
+      <div id="planList" class="plan"></div>
+    </section>
+  </aside>
+
+  <main class="main">
+    <section class="card ephead">
+      <div>
+        <div class="eyebrow" id="epEyebrow">—</div>
+        <h1 id="epTitle">เลือกตอนทางซ้าย</h1>
+        <div class="meta" id="epMeta"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="checkBtn" title="ตรวจบทและช็อต (ฟรี)">🔎 ตรวจ</button>
+        <button class="btn ok" id="approveBtn">✅ อนุมัติบท</button>
+        <button class="btn primary" id="buildBtn">🎬 สร้างคลิป</button>
+        <span class="split">
+          <select id="stageSel" aria-label="ขั้นเดียว">
+            <option value="">รันเฉพาะขั้น…</option>
+            <option value="voice">🎙 เสียงพากย์</option><option value="audio">🎵 เสียง/เพลง</option>
+            <option value="render">🖌 เรนเดอร์</option><option value="qa">🔍 QA</option>
+            <option value="snap">📸 ภาพทุกช็อต</option><option value="cover">🖼 ปก</option>
+          </select>
+        </span>
+        <button class="btn danger" id="stopBtn">⏹ หยุด</button>
+      </div>
+    </section>
+
+    <section class="card floor">
+      <div class="floorhead"><h2>ห้องทำงานของเอเจนต์</h2><span id="runMsg" class="muted"></span></div>
+      <div id="desks" class="desks"></div>
+    </section>
+
+    <div class="two">
+      <section class="card">
+        <div class="floorhead"><h2>🎥 จอห้องวาด</h2><span id="renderPct" class="muted"></span></div>
+        <div id="monitor" class="monitor"></div>
+      </section>
+      <section class="card">
+        <div class="floorhead"><h2>📜 เอเจนต์กำลังทำอะไร</h2><label class="muted"><input type="checkbox" id="followChk" checked> เลื่อนตาม</label></div>
+        <ol id="feed" class="feed"></ol>
+      </section>
+    </div>
+
+    <section class="card">
+      <nav class="tabs" id="tabs">
+        <button data-t="script" class="on">📜 บท</button>
+        <button data-t="timeline">⏱ ไทม์ไลน์</button>
+        <button data-t="snaps">📸 ภาพทุกช็อต</button>
+        <button data-t="qa">🔍 ผลตรวจ</button>
+      </nav>
+      <div id="tab_script" class="tab"></div>
+      <div id="tab_timeline" class="tab hidden"></div>
+      <div id="tab_snaps" class="tab hidden"></div>
+      <div id="tab_qa" class="tab hidden"></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="newDlg">
+  <form method="dialog" id="newForm">
+    <h2>✨ ให้ Claude เขียนตอนใหม่</h2>
+    <label>ตอนที่ <input type="number" id="newEp" min="1" max="999" required></label>
+    <label>ไอเดีย / สิ่งที่อยากให้เกิด <textarea id="newIdea" rows="4" placeholder="เช่น ไข่ตุ๋นจัดออดิชันหาคนฮึสแทน"></textarea></label>
+    <label>โมเดล <select id="newModel"><option value="">ค่าเริ่มต้น</option><option>sonnet</option><option>opus</option><option>haiku</option></select></label>
+    <p class="muted">ค่าใช้จ่ายประมาณ $0.3–0.8 (Claude) · ขั้นอื่นฟรี · ระบบจะหยุดรอคุณอนุมัติบทก่อนสร้างคลิป</p>
+    <div class="row"><button class="btn" value="cancel">ยกเลิก</button><button class="btn primary" id="newGo" value="go">เริ่มเขียน</button></div>
+  </form>
+</dialog>
+<div id="toast" class="toast"></div>
+<script src="/studio.js"></script>
+</body>
+</html>

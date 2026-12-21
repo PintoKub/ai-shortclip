@@ -1,0 +1,14 @@
+{
+ "channel": "ฮึสป่วนเมือง",
+ "voice": {"engine": "gtranslate", "lang": "th", "speed": 1.48},
+ "voice_note": "gtranslate/edge have no commercial licence. Switch voice.engine to 'gcloud' (needs GOOGLE_TTS_API_KEY) before monetising.",
+ "cover_text": ["ทั้งเมืองเต้น", "ตามเสียงหายใจฉัน"],
+ "cast": {
+  "ch1": {"name": "คุณ", "skin": "#c98b5e", "shirt": "#f4f4f0", "pants": "#1d1d24", "shoes": "#d8322b",
+          "hat": "headband", "hat_color": "#ff7a1a", "number": "0", "ball": true},
+  "ch2": {"name": "ไข่ตุ๋น", "skin": "#f3d9a4", "shirt": "#ffcf33", "pants": "#3b5ea8", "shoes": "#f4f4f0",
+          "hat": "bucket", "hat_color": "#7d3fd1", "phone": true},
+  "ch3": {"name": "นายก", "skin": "#f2b8a8", "shirt": "#7c8088", "pants": "#4a4d55", "shoes": "#111111",
+          "hat": "tophat", "hat_color": "#15151a", "mustache": true, "sash": "#d1232a", "height": 1.12}
+ }
+}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Blocky ShortClip engine</title>
+<style>
+  @font-face { font-family: "Kanit"; src: url("fonts/Kanit-Bold.ttf") format("truetype"); font-weight: 700; }
+  @font-face { font-family: "Kanit"; src: url("fonts/Kanit-SemiBold.ttf") format("truetype"); font-weight: 600; }
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: "Kanit", sans-serif; }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  #fx2d { position: absolute; inset: 0; width: 1080px; height: 1920px; pointer-events: none; }
+  #ui { position: absolute; inset: 0; pointer-events: none; }
+  .abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  .stroke { paint-order: stroke fill; -webkit-text-stroke: 12px #000; }
+  #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  #flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
+  #badge { position: absolute; left: 44px; top: 70px; font-weight: 700; font-size: 40px; color: #ffd23f;
+           paint-order: stroke fill; -webkit-text-stroke: 8px #000; letter-spacing: 1px; }
+  #title { position: absolute; left: 0; right: 0; top: 260px; text-align: center; }
+  #title .t1 { font-weight: 700; font-size: 168px; line-height: 1.05; color: #ffd23f;
+               paint-order: stroke fill; -webkit-text-stroke: 20px #000; text-shadow: 0 14px 0 #000; }
+  #title .t2 { margin-top: 26px; display: inline-block; font-weight: 700; font-size: 70px; color: #fff; background: #ff3d7f;
+               padding: 6px 34px 14px; border: 8px solid #000; border-radius: 26px; box-shadow: 0 10px 0 #000; }
+  #label { text-align: center; white-space: nowrap; }
+  .sticker { display: inline-block; font-weight: 700; font-size: 92px; color: #111; background: #ffd23f;
+             padding: 4px 40px 16px; border: 9px solid #000; border-radius: 30px; box-shadow: 0 12px 0 #000; }
+  .clock { display: inline-block; font-weight: 700; font-size: 190px; color: #ff4040; background: #120d14; letter-spacing: 6px;
+           padding: 0 44px 10px; border: 10px solid #000; border-radius: 34px; box-shadow: 0 14px 0 #000, inset 0 0 40px rgba(255,64,64,.35);
+           text-shadow: 0 0 30px rgba(255,64,64,.9); }
+  .clocksub { display: block; margin-top: 18px; font-weight: 700; font-size: 64px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; }
+  .place { display: inline-block; font-weight: 700; font-size: 78px; color: #fff; background: rgba(20,24,48,.92);
+           padding: 6px 44px 16px 34px; border: 7px solid #fff; border-radius: 60px; }
+  .place::before { content: "📍"; margin-right: 18px; }
+  .alert { display: inline-block; font-weight: 700; font-size: 96px; color: #fff; background: #e3262f;
+           padding: 4px 46px 16px; border: 10px solid #000; box-shadow: 0 12px 0 #000; transform: rotate(-3deg); }
+  .namechip { display: inline-block; font-weight: 700; font-size: 86px; color: #fff; background: #7d3fd1;
+              padding: 2px 40px 14px; border: 8px solid #000; border-radius: 24px; box-shadow: 0 10px 0 #000; }
+  .bubble { display: inline-block; font-weight: 700; font-size: 70px; color: #111; background: #fff;
+            padding: 8px 40px 18px; border: 8px solid #000; border-radius: 50px; position: relative; }
+  .bubble::after { content: ""; position: absolute; left: 90px; bottom: -46px; border: 26px solid transparent; border-top: 30px solid #000; }
+  .meter { display: inline-block; text-align: left; font-weight: 700; font-size: 64px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 10px #000; }
+  .meter .bar { margin-top: 10px; width: 760px; height: 70px; border: 9px solid #000; border-radius: 20px; background: #2b2b2b; overflow: hidden; }
+  .meter .fill { height: 100%; background: linear-gradient(#ff6a5a, #d61f1f); }
+  .chart { display: inline-block; font-weight: 700; font-size: 62px; color: #fff; background: #151a2e; padding: 26px 40px 34px;
+           border: 9px solid #000; border-radius: 30px; box-shadow: 0 12px 0 #000; text-align: left; }
+  .chart .row { display: flex; align-items: center; gap: 22px; margin-top: 14px; font-size: 44px; }
+  .chart .b { height: 46px; border: 5px solid #000; border-radius: 10px; }
+  .poster { display: inline-block; font-weight: 700; font-size: 96px; color: #fff; background: linear-gradient(#ff3d7f, #ff8a3d);
+            padding: 20px 52px 30px; border: 10px solid #000; border-radius: 26px; box-shadow: 0 14px 0 #000; transform: rotate(2deg); }
+  .poster small { display: block; font-size: 46px; color: #fff3b0; }
+  .cliff { font-weight: 700; font-size: 128px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 18px #000; text-shadow: 0 12px 0 #000; }
+  .huss { position: absolute; font-weight: 700; font-size: 120px; color: #fff; paint-order: stroke fill;
+          -webkit-text-stroke: 16px #1f4fd6; text-shadow: 0 10px 0 #0b1f66; white-space: nowrap; }
+  #subs { position: absolute; left: 70px; right: 70px; top: 1290px; text-align: center; font-weight: 600; font-size: 64px;
+          line-height: 1.32; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; text-shadow: 0 6px 0 #000; }
+  #subs span { display: inline-block; white-space: pre; }
+  #subs span.on { color: #ffd23f; }
+  #end { position: absolute; inset: 0; background: linear-gradient(rgba(10,10,30,.2), rgba(10,10,30,.9) 60%); text-align: center; }
+  #end .e1 { margin-top: 520px; font-weight: 700; font-size: 150px; color: #ffd23f; paint-order: stroke fill; -webkit-text-stroke: 20px #000; text-shadow: 0 14px 0 #000; }
+  #end .e2 { margin-top: 10px; font-weight: 700; font-size: 72px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; }
+  #end .btn { display: inline-block; margin-top: 70px; font-weight: 700; font-size: 78px; color: #fff; background: #ff2d55;
+              padding: 10px 70px 22px; border: 10px solid #000; border-radius: 80px; box-shadow: 0 14px 0 #000; }
+  #cover { position: absolute; inset: 0; display: none; }
+  #cover .c1 { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-weight: 700; font-size: 124px; white-space: nowrap; line-height: 1.12;
+               color: #fff; paint-order: stroke fill; -webkit-text-stroke: 22px #000; text-shadow: 0 16px 0 #000; }
+  #cover .c1 b { color: #ffd23f; }
+  #cover .c2 { position: absolute; left: 0; right: 0; bottom: 250px; text-align: center; }
+  #controls { position: fixed; left: 1100px; top: 20px; color: #fff; font: 16px sans-serif; display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js",
+               "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <canvas id="fx2d" width="1080" height="1920"></canvas>
+  <div id="vignette"></div>
+  <div id="ui">
+    <div id="badge"></div>
+    <div id="title"><div class="t1"></div><div class="t2"></div></div>
+    <div id="label" class="abs"></div>
+    <div id="hussLayer"></div>
+    <div id="subs"></div>
+    <div id="end"><div class="e1">EP.2 เร็ว ๆ นี้</div><div class="e2">ใครจะฮึสแทนคุณ?</div><div class="btn">กดติดตาม</div></div>
+    <div id="cover"><div class="c1"></div><div class="c2"><span class="namechip">EP.1</span></div></div>
+  </div>
+  <div id="flash"></div>
+</div>
+<div id="controls"><button id="play">▶ play</button> <input id="scrub" type="range" min="0" max="60" step="0.033" style="width:400px"> <span id="tval"></span>
+  <audio id="aud"></audio></div>
+<script type="module" src="blocky.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "blocky-engine",
+  "private": true,
+  "description": "Deterministic Three.js renderer for blocky-avatar shorts (see ../README.md)",
+  "license": "MIT",
+  "dependencies": {
+    "three": "0.170.0"
+  }
+}
