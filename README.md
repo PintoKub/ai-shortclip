@@ -91,6 +91,17 @@ credentials. Setup guide: [`docs/PUBLISH_SETUP.md`](docs/PUBLISH_SETUP.md). Set 
 TikTok/Instagram) and `contact_email` in `config/publish.json`. Tokens are stored in `secrets/` (git-ignored, 0600).
 Respect each platform's policy on AI/repetitious content.
 
+## New: blocky 3D comedy workflow (`blocky/`)
+
+A second, cheaper pipeline for blocky-avatar comedy shorts (channel **ฮึสป่วนเมือง**): Claude writes the
+script + a shot list in a fixed vocabulary, and a deterministic Three.js engine draws every episode, so rendering
+costs nothing. See [`blocky/README.md`](blocky/README.md) and the channel plan in
+[`blocky/series/huss-town/CHANNEL.md`](blocky/series/huss-town/CHANNEL.md).
+
+```bash
+python3 blocky/make.py build blocky/series/huss-town/ep1 --force   # renders EP.1 → blocky/series/huss-town/ep1/out/draft.mp4
+```
+
 ## Repo map
 
 - `orchestrator.py` — state machine / CLI; `shortclip/` — pipeline, planning, publishing, validation
