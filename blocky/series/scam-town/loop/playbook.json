@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 4,
  "knobs": {
   "opening": "title",
   "hook_type": "free",
@@ -9,8 +9,82 @@
   "title_style": "free",
   "publish_hour": "19"
  },
- "rules": [],
+ "rules": [
+  {
+   "id": "r1",
+   "agent": "director",
+   "text": "Snapshot each line: every visible face has 5/5 face points clear of heads, hats, raised hands, bars and frame edges; if not, move the actor, prop or camera and snapshot again.",
+   "source": "mistake",
+   "key": "director:face_covered",
+   "evidence": [
+    "EP.1 l12 Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely.",
+    "EP.2 l03 5/5 face points of ch5 are behind avatar ch2",
+    "EP.2 l11 2/5 face points of ch5 are behind avatar ch2",
+    "EP.2 l03 The officer behind Tun is completely hidden by Tun's head and hat; only the police cap shows.",
+    "EP.2 l14 Tun's raised hand covers one eye and part of the eyebrow.",
+    "EP.2 l16 A cell bar runs down the middle of Tun's face and cuts through the mouth."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "active"
+  },
+  {
+   "id": "r2",
+   "agent": "director",
+   "text": "In each line's snapshot, keep every sign, bubble, tag and box whole inside x 60–1020, y 120–1800 with no other overlay on it; shrink any item wider than 960 px.",
+   "source": "mistake",
+   "key": "director:text_unreadable",
+   "evidence": [
+    "EP.1 l09 The countdown box sits on top of the series tag at the top left and cuts it off.",
+    "EP.1 l17 The police station sign runs off both sides of the frame and the top card covers its upper part.",
+    "EP.2 l17 The station sign runs off the right edge of the frame, so 'บล็อกทาวน์' is cut off.",
+    "EP.2 l19 A speech bubble at the right edge is cut off by the frame and shows only part of a letter."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "active"
+  },
+  {
+   "id": "r3",
+   "agent": "director",
+   "text": "Before adding a label, card or box, check the snapshot for signs, boards and tags; keep at least 40 px between their bounding boxes, and move the new item if they touch.",
+   "source": "mistake",
+   "key": "director:text_collision",
+   "evidence": [
+    "EP.1 l19 The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss.",
+    "EP.2 l15 The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "active"
+  }
+ ],
  "experiment": null,
  "tested": [],
- "history": []
+ "history": [
+  {
+   "t": 1798428761,
+   "version": 2,
+   "what": "rule for director: Snapshot each line: every visible face has 5/5 face points clear of heads, hats, raised hands, bars and frame edges; if not, move the actor, prop or camera and snapshot again.",
+   "why": "mistake: EP.1 l12 Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely.; EP.2 l03 5/5 face points of ch5 are behind avatar ch2; EP.2 l11 2/5 face points of ch5 are behind avatar ch2",
+   "rule": "r1"
+  },
+  {
+   "t": 1798428761,
+   "version": 3,
+   "what": "rule for director: In each line's snapshot, keep every sign, bubble, tag and box whole inside x 60–1020, y 120–1800 with no other overlay on it; shrink any item wider than 960 px.",
+   "why": "mistake: EP.1 l09 The countdown box sits on top of the series tag at the top left and cuts it off.; EP.1 l17 The police station sign runs off both sides of the frame and the top card covers its upper part.; EP.2 l17 The station sign runs off the right edge of the frame, so 'บล็อกทาวน์' is cut off.",
+   "rule": "r2"
+  },
+  {
+   "t": 1798428761,
+   "version": 4,
+   "what": "rule for director: Before adding a label, card or box, check the snapshot for signs, boards and tags; keep at least 40 px between their bounding boxes, and move the new item if they touch.",
+   "why": "mistake: EP.1 l19 The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss.; EP.2 l15 The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text.",
+   "rule": "r3"
+  }
+ ]
 }

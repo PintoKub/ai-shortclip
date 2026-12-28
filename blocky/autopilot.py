@@ -429,6 +429,12 @@ class Autopilot:
                     agents.note(d, "writer", "gate", m[0], m[0])
                     raise GoBack("write", m[0] + ". Fix the length by changing lines, keep the story.") from exc
                 raise
+        left = (agents.read_json(d / "out/look.json") or {}).get("open") or []
+        if left:  # one more repair before asking a person to look
+            self.say(f"EP.{n} เหลือจุดที่ภาพยังไม่ดี {len(left)} จุด แก้อีกรอบ", ep=n, node="build")
+            self.hands.direct(d, "Only repair these faults: " + json.dumps(
+                [{k: f.get(k, "") for k in ("line", "kind", "detail", "fix")} for f in left], ensure_ascii=False))
+            self.hands.build(d)
         return {"note": ""}
 
     def node_package(self, n, e):

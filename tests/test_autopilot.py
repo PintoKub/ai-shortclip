@@ -226,6 +226,22 @@ class SafetyTests(Sim):
         self.assertIn("direct:", h.calls)
         self.assertEqual(self.ep(1)["node"], "ok_script")
 
+    def test_faults_left_in_the_picture_get_one_more_repair_then_a_person_is_told(self):
+        p, clock, h = self.make("clip")
+        real, builds = h.build, []
+
+        def build(d):
+            real(d)
+            builds.append(d.name)
+            (d / "out/look.json").write_text(json.dumps({"open": [{"line": "l16", "kind": "label_on_face", "detail": "eyes"}]}))
+        h.build = build
+        for _ in range(7):
+            p.tick()
+        self.assertEqual(builds, ["ep1", "ep1"])
+        self.assertTrue(any(c.startswith("direct:Only repair") and "l16" in c for c in h.calls))
+        self.assertEqual(self.ep(1)["node"], "ok_clip")
+        self.assertTrue(any("Visual QA" in w for w in p.not_ready_for_public(1)))
+
     def test_five_failures_in_a_row_stop_the_whole_loop(self):
         p, clock, h = self.make("clip")
         h.fail["write"] = 99
