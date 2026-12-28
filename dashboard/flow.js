@@ -45,10 +45,10 @@ function graph() {
     return `<g class="${cls}"><title>${esc(eps.map((e) => `EP.${e.n} ${e.title} ${e.needs || ""}`).join("\n") || sub)}</title><rect class="box" x="${x}" y="${y}" width="${w}" height="${H}" rx="14"/>
       <text x="${x + 13}" y="${y + 26}" font-size="15.5" font-weight="700">${name}</text><text class="sub" x="${x + 13}" y="${y + 45}">${sub}</text>${chips}${extra}</g>`;
   }).join("");
-  const done = D.episodes.filter((e) => e.node === "done").length;
+  const done = D.episodes.filter((e) => e.node === "done").length, soon = D.episodes.filter((e) => e.node === "live" && e.video_id && e.publish_at > D.now);
   $("#graph").innerHTML = `<svg viewBox="0 0 1134 334" role="img" aria-label="วงจรอัตโนมัติ"><defs><marker id="ar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8f86d6"/></marker></defs>
     ${edges.join("")}${boxes}<text class="sub" x="${lx + 12}" y="${(Y1 + H + Y2) / 2 + 4}">กฎและค่าใหม่ใช้กับตอนถัดไป</text><text class="sub" x="${(wx + sx) / 2}" y="12" text-anchor="middle">แก้</text>
-    <text class="sub" x="${bx - 14}" y="${(Y1 + H + Y2) / 2 + 4}" text-anchor="end">แก้</text></svg><p class="muted">⚙ กำลังทำ · ⏱ รอเวลา · ✋ รอคุณ · ⚠ ติดปัญหา — จบวงจรแล้ว ${done} ตอน</p>`;
+    <text class="sub" x="${bx - 14}" y="${(Y1 + H + Y2) / 2 + 4}" text-anchor="end">แก้</text></svg><p class="muted">⚙ กำลังทำ · ⏱ รอเวลา · ✋ รอคุณ · ⚠ ติดปัญหา — จบวงจรแล้ว ${done} ตอน</p>${soon.length ? `<h3>ตั้งเวลาไว้บน YouTube</h3>${soon.map((e) => `<div class="item">EP.${e.n} ${esc(e.package?.title || e.title)} <span class="muted">เปิดสาธารณะ ${when(e.publish_at)} · <a class="ghost" target="_blank" rel="noopener" href="https://studio.youtube.com/video/${encodeURIComponent(e.video_id)}/edit">ดูหรือยกเลิกใน YouTube Studio</a></span></div>`).join("")}` : ""}`;
 }
 
 // ---------------------------------------------------------------- control + inbox

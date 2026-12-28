@@ -632,7 +632,7 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
             msg = f"ลอง EP.{ep} ใหม่"
         elif act == "skip":
             e.update(node="done", status="done", needs="", skipped=True)
-            msg = f"ข้าม EP.{ep}"
+            msg = f"ข้าม EP.{ep}" + (" คลิปยังอยู่บน YouTube ถ้าไม่อยากให้เผยแพร่ ต้องลบหรือยกเลิกเวลาใน YouTube Studio" if e.get("video_id") else "")
         elif act == "video":
             vid = str(a.get("video_id", ""))
             if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):

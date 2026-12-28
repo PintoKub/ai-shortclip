@@ -55,7 +55,7 @@ def state(slug: str) -> dict:
         e, ed = s["episodes"][n], d / f"ep{n}"
         row = {"n": int(n), "title": (plan.get(int(n)) or {}).get("title", ""), "has_video": (ed / "out/draft.mp4").exists(),
                **{k: e.get(k) for k in ("node", "status", "needs", "error", "until", "cost", "test", "tries", "url", "publish_at",
-                                        "package", "result", "skipped", "upload", "started", "knobs")}}
+                                        "package", "result", "video_id", "skipped", "upload", "started", "knobs")}}
         if e["status"] == "human" and e["node"] == "ok_clip":
             row["warnings"] = pilot.not_ready_for_public(int(n))
         if e["status"] == "human" and e["node"] == "ok_script":
