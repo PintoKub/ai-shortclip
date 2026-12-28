@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 8,
  "knobs": {
   "opening": "title",
   "hook_type": "free",
@@ -27,7 +27,7 @@
    "since_ep": 2,
    "repeats": 0,
    "last_broken": 0,
-   "status": "active"
+   "status": "replaced"
   },
   {
    "id": "r2",
@@ -44,12 +44,63 @@
    "since_ep": 2,
    "repeats": 0,
    "last_broken": 0,
-   "status": "active"
+   "status": "replaced"
   },
   {
    "id": "r3",
    "agent": "director",
    "text": "Before adding a label, card or box, check the snapshot for signs, boards and tags; keep at least 40 px between their bounding boxes, and move the new item if they touch.",
+   "source": "mistake",
+   "key": "director:text_collision",
+   "evidence": [
+    "EP.1 l19 The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss.",
+    "EP.2 l15 The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "replaced"
+  },
+  {
+   "id": "r4",
+   "agent": "director",
+   "text": "For each visible face: no actor, hand, prop or bar on the camera-to-head line; put rear actors ≥1.0 m to the side, keep hands below chin, and keep heads inside x 150–930, y 400–1200 px.",
+   "source": "mistake",
+   "key": "director:face_covered",
+   "evidence": [
+    "EP.1 l12 Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely.",
+    "EP.2 l03 5/5 face points of ch5 are behind avatar ch2",
+    "EP.2 l11 2/5 face points of ch5 are behind avatar ch2",
+    "EP.2 l03 The officer behind Tun is completely hidden by Tun's head and hat; only the police cap shows.",
+    "EP.2 l14 Tun's raised hand covers one eye and part of the eyebrow.",
+    "EP.2 l16 A cell bar runs down the middle of Tun's face and cuts through the mouth."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "active"
+  },
+  {
+   "id": "r5",
+   "agent": "director",
+   "text": "Plan every sign, bubble and box wholly inside x 80–1000, y 300–1500 px, clear of the top tag and cards; if a sign is wider than that, lower `zoom` and aim `look` at its centre.",
+   "source": "mistake",
+   "key": "director:text_unreadable",
+   "evidence": [
+    "EP.1 l09 The countdown box sits on top of the series tag at the top left and cuts it off.",
+    "EP.1 l17 The police station sign runs off both sides of the frame and the top card covers its upper part.",
+    "EP.2 l17 The station sign runs off the right edge of the frame, so 'บล็อกทาวน์' is cut off.",
+    "EP.2 l19 A speech bubble at the right edge is cut off by the frame and shows only part of a letter."
+   ],
+   "since_ep": 2,
+   "repeats": 0,
+   "last_broken": 0,
+   "status": "active"
+  },
+  {
+   "id": "r6",
+   "agent": "director",
+   "text": "In any shot with a sign or scoreboard, place each label at least 60 px outside the board's pixel zone (below it by default); if it cannot fit without covering board text or a face, drop it.",
    "source": "mistake",
    "key": "director:text_collision",
    "evidence": [
@@ -85,6 +136,33 @@
    "what": "rule for director: Before adding a label, card or box, check the snapshot for signs, boards and tags; keep at least 40 px between their bounding boxes, and move the new item if they touch.",
    "why": "mistake: EP.1 l19 The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss.; EP.2 l15 The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text.",
    "rule": "r3"
+  },
+  {
+   "t": 1798429084,
+   "version": 5,
+   "what": "withdrew r1–r3",
+   "why": "they told the director to look at snapshots, which it cannot do; the analyst writes them again"
+  },
+  {
+   "t": 1798429084,
+   "version": 6,
+   "what": "rule for director: For each visible face: no actor, hand, prop or bar on the camera-to-head line; put rear actors ≥1.0 m to the side, keep hands below chin, and keep heads inside x 150–930, y 400–1200 px.",
+   "why": "mistake: EP.1 l12 Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely.; EP.2 l03 5/5 face points of ch5 are behind avatar ch2; EP.2 l11 2/5 face points of ch5 are behind avatar ch2",
+   "rule": "r4"
+  },
+  {
+   "t": 1798429084,
+   "version": 7,
+   "what": "rule for director: Plan every sign, bubble and box wholly inside x 80–1000, y 300–1500 px, clear of the top tag and cards; if a sign is wider than that, lower `zoom` and aim `look` at its centre.",
+   "why": "mistake: EP.1 l09 The countdown box sits on top of the series tag at the top left and cuts it off.; EP.1 l17 The police station sign runs off both sides of the frame and the top card covers its upper part.; EP.2 l17 The station sign runs off the right edge of the frame, so 'บล็อกทาวน์' is cut off.",
+   "rule": "r5"
+  },
+  {
+   "t": 1798429084,
+   "version": 8,
+   "what": "rule for director: In any shot with a sign or scoreboard, place each label at least 60 px outside the board's pixel zone (below it by default); if it cannot fit without covering board text or a face, drop it.",
+   "why": "mistake: EP.1 l19 The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss.; EP.2 l15 The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text.",
+   "rule": "r6"
   }
  ]
 }

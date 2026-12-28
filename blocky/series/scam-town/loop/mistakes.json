@@ -76,7 +76,7 @@
   "source": "look",
   "episodes": {
    "1": 2,
-   "2": 2
+   "2": 3
   },
   "examples": [
    {
@@ -98,6 +98,11 @@
     "ep": 2,
     "line": "l19",
     "detail": "A speech bubble at the right edge is cut off by the frame and shows only part of a letter."
+   },
+   {
+    "ep": 2,
+    "line": "l16",
+    "detail": "In the subtitle, the final ะ of นั่นแหละ is hidden where the highlighted word meets บัญชีม้า, so it reads นั่นแหล at the key moment of the twist."
    }
   ]
  },
