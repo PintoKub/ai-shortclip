@@ -80,7 +80,7 @@ function inbox() {
         <div class="row"><select aria-label="แก้ที่ไหน"><option value="script">แก้บท</option><option value="shots">แก้ภาพ</option></select>
         <label><input type="checkbox"> จำเป็นกฎสำหรับทุกตอน</label><button class="btn" data-act="reject">↩ ส่งกลับไปแก้</button><button class="btn" data-act="skip">ข้ามตอนนี้</button></div>`
       : e.status === "timer" ? `<div class="row" style="margin-top:10px"><button class="btn" data-act="retry">ลองเลย</button></div>`
-      : `<div class="row" style="margin-top:10px"><button class="btn primary" data-act="retry">${e.upload === "sending" ? "ไม่มีใน YouTube อัปใหม่" : "ลองใหม่"}</button><button class="btn" data-act="skip">ข้ามตอนนี้</button>
+      : `<div class="row" style="margin-top:10px"><button class="btn primary" data-act="retry">${e.upload === "sending" ? "ไม่มีใน YouTube อัปใหม่" : e.node === "write" && e.script ? "ให้แก้ต่อ" : "ลองใหม่"}</button>${e.node === "write" && e.script ? `<button class="btn ok" data-act="approve">✅ ใช้บทนี้เลย</button>` : ""}<button class="btn" data-act="skip">ข้ามตอนนี้</button>
         ${e.node === "publish" || e.node === "live" ? `<input placeholder="video id 11 ตัว" aria-label="video id"><button class="btn" data-act="video">ใช้คลิปนี้</button>` : ""}</div>`}
       </div></div>`;
   }).join("");

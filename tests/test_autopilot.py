@@ -183,11 +183,13 @@ class SafetyTests(Sim):
         with self.assertRaises(KeyboardInterrupt):
             flow_sim.run(p, clock, 4)
         self.assertEqual(self.ep(1)["status"], "running")
+        h._spend(self.sdir / "ep1", 0.77)  # what the dead step had already spent must still reach the budget
         h.upload = real
         again = autopilot.Autopilot(self.sdir, now=lambda: clock[0], hands=h)  # a new process
         flow_sim.run(again, clock, 1)
         self.assertEqual(sum(v.endswith("1") for v in h.uploads), 1)
         self.assertEqual(h.calls.count("upload"), len(h.uploads))
+        self.assertAlmostEqual(sum(x["usd"] for x in again.store.read()["spend"] if x["ep"] == 1), h.cost(self.sdir / "ep1"), places=2)
 
     def test_failures_wait_then_stop_and_a_person_can_retry(self):
         p, clock, h = self.make("clip")
@@ -200,6 +202,29 @@ class SafetyTests(Sim):
         command(self.sdir, "retry", 1, now=clock[0])
         flow_sim.run(p, clock, 0.5)
         self.assertEqual(self.ep(1)["node"], "ok_clip")
+
+    def test_a_script_the_critic_dislikes_costs_no_video_until_the_owner_decides(self):
+        p, clock, h = self.make("clip")
+        real, notes = h.write, []
+
+        def weak(d, note):
+            notes.append(note)
+            real(d, note)
+            (d / "review.json").write_text(json.dumps({"verdict": "revise", "scores": {"twist": 6}, "fixes": [{"line": "l03", "problem": "gives the twist away"}]}))
+            raise RuntimeError("noise\ncritic not satisfied: l03 gives the twist away")
+        h.write = weak
+        p.tick(), p.tick(), p.tick()
+        self.assertEqual((self.ep(1)["node"], self.ep(1)["status"]), ("write", "human"))
+        self.assertIn("gives the twist away", self.ep(1)["needs"])
+        self.assertEqual(p.store.read()["fails"], 0)  # a question, not a failure
+        self.assertNotIn("build", h.calls)
+        command(self.sdir, "retry", 1, now=clock[0])
+        p.tick()
+        self.assertIn("l03", notes[-1])  # goes on from the critic's list instead of starting over
+        command(self.sdir, "approve", 1, now=clock[0])
+        p.tick()
+        self.assertIn("direct:", h.calls)
+        self.assertEqual(self.ep(1)["node"], "ok_script")
 
     def test_five_failures_in_a_row_stop_the_whole_loop(self):
         p, clock, h = self.make("clip")

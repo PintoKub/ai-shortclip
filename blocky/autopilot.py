@@ -161,10 +161,10 @@ class Hands:
 
     def write(self, epdir: Path, note: str) -> None:
         extra = ["--revise", note] if note and (epdir / "script.json").exists() else ["--idea", note] if note else []
-        self._make(epdir, "new", "--series", self.sdir.name, "--ep", epdir.name[2:], *extra)
+        self._make(epdir, "new", "--series", self.sdir.name, "--ep", epdir.name[2:], "--rounds", 3, "--strict", *extra)
 
     def direct(self, epdir: Path, note: str) -> None:
-        self._make(epdir, "direct", epdir, "--note", note)
+        self._make(epdir, "direct", epdir, *(["--note", note] if note else []))
 
     def build(self, epdir: Path) -> None:
         self._make(epdir, "build", epdir, *([] if (epdir / "APPROVED").exists() else ["--force"]))
@@ -285,7 +285,7 @@ class Autopilot:
                 playbook.save(self.sdir, pb)
             x = pb["experiment"]
             test = x["id"] if x and n in x["episodes"] else None
-            s["episodes"][str(n)] = {"node": "research", "status": "ready", "tries": 0, "knobs": knobs, "test": test, "note": "", "history": []}
+            s["episodes"][str(n)] = {"node": "research", "status": "ready", "tries": 0, "knobs": knobs, "test": test, "note": "", "history": [], "cost_seen": 0}
             self.epdir(n).mkdir(parents=True, exist_ok=True)
             (self.epdir(n) / "flow.json").write_text(json.dumps({"knobs": knobs, "test": test, "playbook": pb["version"]}, indent=1) + "\n")
         msg = f"วางแผน EP.{n}" + (f" · ทดลอง {x['knob']} = {x['value']}" if test else "")
@@ -304,7 +304,8 @@ class Autopilot:
                 return s["paused"]
             node, view = e["node"], json.loads(json.dumps(e))  # copied first: `needs` tells us what we already asked
             e.update(status="running", needs="", started=self.now())
-        before, t0 = self.hands.cost(self.epdir(n)), self.now()
+        total, t0 = self.hands.cost(self.epdir(n)), self.now()
+        before = view.get("cost_seen", total)  # counted so far; more than that was spent by a step that was killed
         update, status, until, needs, error = {}, "ready", 0, "", ""
         go = NODES[NODES.index(node) + 1]
         try:
@@ -321,9 +322,12 @@ class Autopilot:
                 go, status, needs = node, "stuck", f"แก้วนไปมา 2 รอบแล้ว: {g.note[:200]}"
         except Exception as exc:  # noqa: BLE001 - any failure of a node is a state of the episode, never of the loop
             error, go = f"{type(exc).__name__}: {exc}"[-700:], node
-        spent = max(0.0, self.hands.cost(self.epdir(n)) - before)
+        total = self.hands.cost(self.epdir(n))
+        spent = max(0.0, total - before)
         with self.store.edit() as s:
             e = s["episodes"].get(key)
+            if e is not None:
+                e["cost_seen"] = round(total, 4)
             if e is None or e["node"] != node or e["status"] == "done":  # the owner skipped it meanwhile
                 return f"EP.{n} เปลี่ยนไประหว่างทำ"
             if error:
@@ -387,8 +391,21 @@ class Autopilot:
     def node_write(self, n, e):
         if _busy(self.epdir(n)):
             raise Wait(60)
-        self.hands.write(self.epdir(n), e.get("note", ""))
-        (self.epdir(n) / "APPROVED").unlink(missing_ok=True)  # an approval belongs to the script that was read
+        d, note = self.epdir(n), e.get("note", "")
+        if e.get("script_ok"):  # the owner likes it more than the critic does
+            self.hands.direct(d, "")
+            return {"note": "", "script_ok": 0}
+        review = agents.read_json(d / "review.json")
+        if not note and review and not agents.review_passes(review) and (d / "script.json").exists():
+            note = json.dumps(review.get("fixes", []), ensure_ascii=False)  # go on improving, do not start over
+        (d / "APPROVED").unlink(missing_ok=True)  # an approval belongs to the script that was read
+        try:
+            self.hands.write(d, note)
+        except RuntimeError as exc:
+            m = re.search(r"critic not satisfied: ([^\n]+)", str(exc))
+            if m:
+                raise Ask(f"เขียนและแก้แล้ว 3 รอบ นักวิจารณ์ยังไม่พอใจ: {m[1][:400]}") from exc
+            raise
         return {"note": ""}
 
     def node_ok_script(self, n, e):
@@ -602,14 +619,16 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
         if act in ("approve", "reject", "retry", "skip", "video") and e is None:
             raise ValueError(f"EP.{ep} is not in the loop")
         if act == "approve":
-            if e["status"] != "human" or e["node"] not in ("ok_script", "ok_clip"):
+            if e["status"] != "human" or e["node"] not in ("write", "ok_script", "ok_clip"):
                 raise ValueError(f"EP.{ep} is not waiting for an approval")
-            if e["node"] == "ok_script":
+            if e["node"] == "write":
+                e["script_ok"] = round(now)
+            elif e["node"] == "ok_script":
                 (Path(series_dir) / f"ep{ep}" / "APPROVED").write_text("owner\n")
             else:
                 e["clip_ok"] = round(now)
             e.update(status="ready", needs="")
-            msg = f"คุณอนุมัติ EP.{ep} ({'บท' if e['node'] == 'ok_script' else 'คลิป'})"
+            msg = f"คุณอนุมัติ EP.{ep} ({'คลิป' if e['node'] == 'ok_clip' else 'บท'})"
         elif act == "reject":
             note, target = str(a.get("note", "")).strip(), a.get("target", "script")
             if e["node"] not in ("ok_script", "ok_clip") or e["status"] != "human":

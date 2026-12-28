@@ -243,7 +243,7 @@ def work(ev, stage: str, skill: str, task: str, epdir: Path, purse, model, scrip
     raise GateError(f"{stage}: gate still fails: " + "; ".join(bad[:3]))
 
 
-def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = ""):
+def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = "", rounds: int = 2, strict: bool = False):
     sdir = HERE / "series" / series
     epdir = sdir / f"ep{ep}"
     epdir.mkdir(parents=True, exist_ok=True)
@@ -253,7 +253,7 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = ""
     try:
         review_file.unlink(missing_ok=True)  # a verdict on an older script must not count
         fixes = []
-        for turn in (1, 2):
+        for turn in range(1, rounds + 1):
             with ev.stage("writer", "writer", f"เขียนบท EP.{ep} รอบ {turn}"):
                 task = f"Series {series}, episode {ep}. Extra idea from the owner: {idea or '-'}\n" + (
                     f"Revise the existing script.json. What must change: {revise}\nKeep everything else." if turn == 1 and revise else
@@ -274,7 +274,9 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = ""
             if agents.review_passes(review):
                 break
         if review["scores"].get("safety", 0) < 9:
-            raise GateError("critic: safety is below 9 after two rounds, read review.json")
+            raise GateError(f"critic: safety is below 9 after {rounds} rounds, read review.json")
+        if strict and not agents.review_passes(review):  # shots and pictures of a weak script are wasted money
+            raise GateError("critic not satisfied: " + " · ".join(f"{f.get('line', '')} {f.get('problem', '')}" for f in fixes)[:500])
         with ev.stage("director", "director", "แบ่งช็อต วางกล้องและตัวละคร"):
             work(ev, "director", "clip-director", "Write a new shots.json for this script.", epdir, purse, model, False)
         with ev.stage("gate", "gate", "ตรวจบทและช็อต"):
@@ -324,6 +326,8 @@ def main():
     n = sub.add_parser("new"); n.add_argument("--series", required=True); n.add_argument("--ep", type=int, required=True)
     n.add_argument("--idea", default=""); n.add_argument("--model")
     n.add_argument("--revise", default="", help="keep the script, change only this")
+    n.add_argument("--rounds", type=int, default=2, choices=[1, 2, 3], help="writer/critic rounds")
+    n.add_argument("--strict", action="store_true", help="stop before the shots if the critic is not satisfied")
     for name in ("check", "approve", "preview", "review", "direct"):
         q = sub.add_parser(name); q.add_argument("epdir", type=Path)
         if name == "check":
@@ -335,7 +339,7 @@ def main():
     a = ap.parse_args()
     try:
         if a.cmd == "new":
-            cmd_new(a.series, a.ep, a.idea, a.model, a.revise)
+            cmd_new(a.series, a.ep, a.idea, a.model, a.revise, a.rounds, a.strict)
         elif a.cmd == "review":
             cmd_review(a.epdir.resolve())
         elif a.cmd == "direct":

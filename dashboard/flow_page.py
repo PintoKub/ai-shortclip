@@ -58,7 +58,7 @@ def state(slug: str) -> dict:
                                         "package", "result", "video_id", "skipped", "upload", "started", "knobs")}}
         if e["status"] == "human" and e["node"] == "ok_clip":
             row["warnings"] = pilot.not_ready_for_public(int(n))
-        if e["status"] == "human" and e["node"] == "ok_script":
+        if e["status"] == "human" and e["node"] in ("write", "ok_script"):
             row["script"] = [{"id": l["id"], "beat": l["beat"], "text": l["text"], "voice": l.get("voice", "")}
                              for l in (bs._load(ed / "script.json") or {}).get("lines", [])]
         if e.get("result"):
