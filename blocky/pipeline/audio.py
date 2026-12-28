@@ -113,6 +113,35 @@ def ding(seed=2):
     return s * np.exp(-tt * 4.5) * 0.35
 
 
+def ting(seed=0):
+    """Phone notification, two bright notes: the scam channel's signature."""
+    out = np.zeros(_n(0.6))
+    for at, f in ((0, 1318.5), (0.085, 1975.5)):
+        tt = _t(0.5)
+        _place(out, (np.sin(2 * np.pi * f * tt) + 0.35 * np.sin(4 * np.pi * f * tt)) * np.exp(-tt * 9), at, 0.5)
+    return out
+
+
+def ring(dur, seed=0):
+    tt = _t(dur)
+    s = np.sin(2 * np.pi * np.where((tt * 22) % 1 < 0.5, 880, 1108.7) * tt)
+    return _lp(s * ((tt % 1.1) < 0.7), 4200) * 0.28
+
+
+def coins(seed=8):
+    r, out = _rng(seed), np.zeros(_n(1.6))
+    for k in range(11):
+        tt = _t(0.3)
+        _place(out, np.sin(2 * np.pi * r.uniform(2300, 4300) * tt) * np.exp(-tt * 20), k * 0.105 + r.uniform(0, 0.03), 0.3)
+    return out
+
+
+def siren(dur):
+    tt = _t(dur)
+    f = 640 + 190 * np.sign(np.sin(2 * np.pi * 1.6 * tt))
+    return _lp(np.sin(2 * np.pi * np.cumsum(f) / SR), 2500) * np.minimum(1, np.minimum(tt / 0.15, (dur - tt) / 0.3)) * 0.22
+
+
 def wind(dur, seed=3):
     n = _n(dur)
     tt = _t(dur)
@@ -177,6 +206,36 @@ def _party_bar(buf, t0, beat, bar, full=True):
         _place(buf, _note(MIDI(m + 12), beat * 0.3, "sq", 0.08), t0 + 3.5 * beat, 0.05)
 
 
+def _pluck_tune(part, dur, beat, cue):
+    """bounce: sunny major comedy tune. sneaky: tiptoe minor bass with plucks. Both start on the bar."""
+    e8 = beat / 2
+    if cue == "bounce":
+        chords = [(60, 64, 67), (57, 60, 64), (65, 69, 72), (67, 71, 74)]
+        tune = [76, None, 79, 76, None, 74, 72, None, 72, None, 76, 72, 69, None, 72, 74]
+        for i in range(int(dur / e8) + 1):
+            c = chords[(i // 8) % 4]
+            if i % 4 == 0:
+                _place(part, _note(MIDI(c[0] - 24), beat * 0.9, "tri", 0.22), i * e8, 0.55)
+            if i % 4 == 2:
+                for m in c:
+                    _place(part, _note(MIDI(m), 0.22, "tri", 0.07), i * e8, 0.2)
+                _place(part, _clap(i), i * e8, 0.22)
+            if tune[i % 16]:
+                _place(part, _note(MIDI(tune[i % 16]), 0.3, "tri", 0.1), i * e8, 0.3)
+            _place(part, _hat(i), i * e8, 0.35)
+    else:
+        bass = [45, None, 48, None, 51, None, 50, 48, 45, None, 44, None, 45, None, None, None]
+        for i in range(int(dur / e8) + 1):
+            m = bass[i % 16]
+            if m:
+                _place(part, _note(MIDI(m), 0.28, "tri", 0.09), i * e8, 0.75)
+                _place(part, _note(MIDI(m + 24), 0.16, "sq", 0.04), i * e8 + 0.01, 0.12)
+            if i % 4 == 2:
+                _place(part, _hat(i), i * e8, 0.6)
+            if i % 16 == 13:
+                _place(part, _note(MIDI(75), 0.4, "tri", 0.12), i * e8, 0.2)
+
+
 def music_track(tl: dict) -> np.ndarray:
     dur = tl["duration"]
     out = np.zeros(_n(dur) + SR)
@@ -229,6 +288,8 @@ def music_track(tl: dict) -> np.ndarray:
                     _place(part, _hat(e), e * beat / 2, 0.8)
                 e += 1
             part = _lp(part, 2200)
+        elif cue in ("bounce", "sneaky"):
+            _pluck_tune(part, s1 - s0, beat, cue)
         elif cue == "cliff":
             L = s1 - s0
             tt = _t(L)
@@ -240,10 +301,14 @@ def music_track(tl: dict) -> np.ndarray:
                 _place(part, _kick() * 0.4, hb + 0.22)
                 hb += 0.85
         elif cue == "endcard":
-            for bar in range(2):
-                _party_bar(part, bar * 4 * beat, beat, bar, full=True)
-            for k in range(8):
-                _place(part, huss_sample(900 + k, "speaker"), 0.02 + k * beat, 0.5)
+            if tl.get("signature", {}).get("sound", "huss") == "huss":
+                for bar in range(2):
+                    _party_bar(part, bar * 4 * beat, beat, bar, full=True)
+                for k in range(8):
+                    _place(part, huss_sample(900 + k, "speaker"), 0.02 + k * beat, 0.5)
+            else:
+                _pluck_tune(part, s1 - s0, beat, "bounce")
+                _place(part, ting(), 0.05, 0.7)
             L = s1 - s0
             tt = np.arange(len(part)) / SR
             part *= np.clip((L - tt) / 0.6, 0, 1)
@@ -254,8 +319,11 @@ def music_track(tl: dict) -> np.ndarray:
 def sfx_track(tl: dict) -> np.ndarray:
     dur = tl["duration"]
     out = np.zeros(_n(dur) + SR)
+    own = tl.get("signature", {}).get("sound", "huss")
     for i, h in enumerate(tl["huss"]):
-        if h["kind"] == "main":
+        if own == "ting":
+            _place(out, ting(), h["t"] - 0.01, 0.9)
+        elif h["kind"] == "main":
             _place(out, huss_sample(100 + i, "main"), h["t"] - 0.01, 0.95)
         else:
             _place(out, huss_sample(500 + i, "speaker"), h["t"] - 0.01, 0.75)
@@ -266,6 +334,17 @@ def sfx_track(tl: dict) -> np.ndarray:
         if "invites" in fx:
             for k in range(3):
                 _place(out, whoosh(0.45, 20 + k, 900, 5000), sh["start"] + 0.25 + k * 0.45, 0.45)
+        length = sh["end"] - sh["start"]
+        if "ring" in fx:
+            _place(out, ring(length), sh["start"], 0.5)
+        if "money_fly" in fx:
+            _place(out, coins(), sh["start"] + 0.15, 0.7)
+        if "siren" in fx:
+            _place(out, siren(length), sh["start"], 0.6)
+        if "hat_glint" in fx or "hat_circle" in fx:
+            _place(out, ding(), sh["start"] + 0.35, 0.6)
+        if sh.get("text_style") == "flag":
+            _place(out, ding(3), sh["start"] + 0.12, 0.6)
         if "mic_glint" in fx:
             _place(out, ding(), sh["start"] + 0.9, 0.7)
         if "cable" in fx and sh["line"] == "l16":

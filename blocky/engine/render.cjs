@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Frame-by-frame renderer: asks the engine for frame t = i/30, screenshots it, pipes to ffmpeg.
 //   node render.cjs video   <epdir> [--workers 3]   -> out/draft.mp4 (+ mix.wav)
-//   node render.cjs snap    <epdir> [t1,t2,...]     -> out/snaps/*.png (one per shot by default)
+//   node render.cjs snap    <epdir> [t1,t2,...]     -> out/snaps/*.png (one per shot by default) + out/audit.json
 //   node render.cjs cover   <epdir>                 -> out/cover.png
 //   node render.cjs serve   <epdir>                 -> preview URL with audio + scrubber
 const http = require("http");
@@ -105,22 +105,42 @@ async function main() {
       console.log(`  draft.mp4: ${n} frames in ${(Number(process.hrtime.bigint() - t0) / 1e9).toFixed(0)}s`);
     } else if (mode === "snap") {
       const dir = path.join(out, "snaps"); fs.mkdirSync(dir, { recursive: true });
-      const page = await openPage(browser, port, rel);
-      const stage = await page.$("#stage");
-      const times = extra ? extra.split(",").map(Number)
+      const times = extra ? extra.split(",").map((t) => [t, Number(t)])
         : [...tl.shots.map((s) => [s.line, +(s.start + (s.speech_end - s.start) * 0.6).toFixed(2)]), ["end", +(tl.end_card + 1.2).toFixed(2)]];
-      for (const it of times) {
-        const [name, t] = Array.isArray(it) ? it : [String(it), it];
-        await page.evaluate((x) => window.renderAt(x), t);
-        const fname = `${String(t.toFixed(2)).padStart(6, "0")}_${name}.png`;
-        await stage.screenshot({ path: path.join(dir, fname) });
-        emit("snap", { stage: "snap", file: "snaps/" + fname, line: name, at: t, msg: `ถ่ายช็อต ${name}` });
+      const name = ([n, t]) => `${String(t.toFixed(2)).padStart(6, "0")}_${n}.png`;
+      if (!extra) { // timings move when the script changes: drop pictures that no longer belong to a shot
+        const keep = new Set(times.map(name));
+        for (const f of fs.readdirSync(dir)) if (/^\d+\.\d+_\w+\.png$/.test(f) && !keep.has(f)) fs.unlinkSync(path.join(dir, f));
       }
-      console.log(`  ${times.length} snapshots -> ${dir}`);
+      const audit = [], workers = Math.min(3, Math.max(1, require("os").cpus().length - 1), times.length);
+      await Promise.all(Array.from({ length: workers }, async (_, w) => {
+        const b = w === 0 ? browser : await launch();
+        try {
+          const page = await openPage(b, port, rel), stage = await page.$("#stage");
+          for (let i = w; i < times.length; i += workers) {
+            const [line, t] = times[i];
+            if (!extra && line !== "end") { // geometry check early, in the middle and late in the shot
+              const s = tl.shots.find((x) => x.line === line);
+              for (const k of [0.25, 0.6, 0.95]) audit.push(await page.evaluate((x) => window.auditAt(x), +(s.start + (s.speech_end - s.start) * k).toFixed(3)));
+            }
+            await page.evaluate((x) => window.renderAt(x), t);
+            const fname = name(times[i]);
+            await stage.screenshot({ path: path.join(dir, fname) });
+            emit("snap", { stage: "snap", file: "snaps/" + fname, line, at: t, msg: `ถ่ายช็อต ${line}` });
+          }
+        } finally { if (b !== browser) await b.close(); }
+      }));
+      if (!extra) {
+        audit.sort((x, y) => x.t - y.t);
+        fs.writeFileSync(path.join(out, "audit.json"), JSON.stringify(audit, null, 1));
+        const bad = audit.reduce((n, a) => n + a.faults.length, 0);
+        console.log(`  ${times.length} snapshots, layout audit: ${bad} faults -> ${dir}`);
+      } else console.log(`  ${times.length} snapshots -> ${dir}`);
     } else if (mode === "cover") {
       const page = await openPage(browser, port, rel);
       const shot = tl.shots.find((s) => s.line === (tl.cover_line || "l08")) || tl.shots[0];
-      await page.evaluate((t) => window.coverAt(t), shot.huss_t || (tl.lines.find((l) => l.id === shot.line).huss[0] || shot.start + 1) + 0.05);
+      const at = tl.cover && tl.cover.at !== undefined ? shot.start + tl.cover.at : (tl.lines.find((l) => l.id === shot.line).huss[0] || shot.start + 1) + 0.05;
+      await page.evaluate((t) => window.coverAt(t), at);
       await (await page.$("#stage")).screenshot({ path: path.join(out, "cover.png") });
       emit("log", { stage: "cover", msg: "ปกพร้อม", file: "cover.png" });
       console.log("  cover.png written");

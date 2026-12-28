@@ -3,6 +3,9 @@
 โปรเจกต์: ระบบสร้างคลิปสั้น "การ์ตูน 2D เล่าเรื่อง" ภาษาไทย 1080×1920 30fps ยาว 50–70 วิ/ตอน
 สถาปัตยกรรม/แผนเต็ม: `PLAN.md`
 
+> **มี 2 ระบบในรีโปนี้** ถ้างานอยู่ใน `blocky/` (คลิปตัวบล็อก 3 มิติ) ให้ข้ามไฟล์นี้ทั้งหมด แล้วทำตาม
+> `.claude/skills/clip-*/SKILL.md` กับ `blocky/README.md` แทน กฎด้านล่างใช้กับระบบการ์ตูน 2D (HyperFrames) เท่านั้น
+
 ## บทบาทของคุณ (Animator)
 คุณรับ `script.json` + `shots.json` แล้วเขียน **HyperFrames composition** (HTML + Canvas + GSAP)
 ทุกเฟรมต้องเป็นฟังก์ชันของเวลา `t` เท่านั้น (deterministic) — ห้ามใช้ `Date.now()`, `Math.random()` ที่ไม่ seed,

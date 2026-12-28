@@ -1,0 +1,151 @@
+"""Run one Claude agent (skill + task) and record what it did, what it read and what it cost.
+
+The rules for each agent live in .claude/skills/<skill>/SKILL.md. This file only runs them: narrow
+tools, a hard money cap per make.py command, live events for the Studio page, and code-side checks
+so that no agent can approve its own work by just saying so.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+import time
+from pathlib import Path
+
+from shortclip.external import load_models, process_env
+
+ROOT = Path(__file__).resolve().parents[2]
+SKILLS = ROOT / ".claude" / "skills"
+SCORES = ("hook", "clarity", "escalation", "funny", "twist", "originality", "language", "safety")
+GATE_CMD = "Bash(python3 blocky/make.py check:*)"
+WORK_TOOLS = f"Read,Write,Edit,Glob,Grep,{GATE_CMD}"
+EYES_TOOLS = "Read,Write"
+TOOL_TH = {"Read": "อ่าน", "Write": "เขียน", "Edit": "แก้", "Glob": "ค้นไฟล์", "Grep": "ค้นคำ"}
+
+
+class AgentError(RuntimeError):
+    pass
+
+
+class Purse:
+    """Money left for all agents of one make.py command."""
+
+    def __init__(self, cap: float):
+        self.cap, self.spent = float(cap), 0.0
+
+    def left(self) -> float:
+        return round(self.cap - self.spent, 4)
+
+
+def skill_text(name: str) -> str:
+    raw = (SKILLS / name / "SKILL.md").read_text(encoding="utf-8")
+    return re.sub(r"\A---\n.*?\n---\n", "", raw, flags=re.S)
+
+
+def _describe(name: str, inp: dict) -> str:
+    if name in ("Read", "Write", "Edit"):
+        return f"{TOOL_TH[name]} {Path(inp.get('file_path', '')).name}"
+    if name == "Bash":
+        return "ตรวจงานด้วย gate"
+    return f"{TOOL_TH.get(name, name)} {inp.get('pattern', '')}".strip()
+
+
+def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools: str = WORK_TOOLS,
+        model: str | None = None, turns: int = 40) -> dict:
+    """→ {"cost", "turns", "reads": set of absolute paths the agent opened}. Raises AgentError."""
+    if purse.left() < 0.05:
+        raise AgentError(f"งบเอเจนต์หมด (ใช้ ${purse.spent:.2f} จาก ${purse.cap:.2f})")
+    models = load_models(ROOT)
+    model = model or models.get(stage) or models["default"]
+    rel = epdir.relative_to(ROOT)
+    prompt = f"{skill_text(skill)}\n\n# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n"
+    cmd = ["claude", "-p", prompt, "--allowedTools", tools, "--model", model, "--max-turns", str(turns),
+           "--max-budget-usd", f"{purse.left():.2f}", "--output-format", "stream-json", "--verbose"]
+    log = epdir / "out/agent.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    t0, reads, result = time.time(), set(), None
+    with log.open("a") as err:
+        proc = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err,
+                                text=True, env=process_env(require_key=False))
+        for raw in proc.stdout:  # one JSON event per line, shown live on the Studio page
+            try:
+                m = json.loads(raw)
+            except ValueError:
+                continue
+            if m.get("type") == "assistant":
+                for c in m.get("message", {}).get("content", []):
+                    if c.get("type") == "tool_use":
+                        inp = c.get("input") or {}
+                        if c["name"] == "Read" and inp.get("file_path"):
+                            reads.add(str((ROOT / inp["file_path"]).resolve()))
+                        ev.emit("agent", stage=stage, tool=c["name"], msg=_describe(c["name"], inp))
+                    elif c.get("type") == "text" and c.get("text", "").strip():
+                        ev.emit("agent_say", stage=stage, msg=c["text"].strip()[:300])
+            elif m.get("type") == "result":
+                result = m
+        proc.wait()
+    cost = float((result or {}).get("total_cost_usd") or 0)
+    purse.spent += cost
+    ok = bool(result) and not result.get("is_error") and proc.returncode == 0
+    row = {"t": round(t0), "stage": stage, "skill": skill, "model": model, "cost_usd": round(cost, 4),
+           "turns": (result or {}).get("num_turns"), "secs": round(time.time() - t0), "ok": ok}
+    with (epdir / "out/agent_costs.jsonl").open("a") as f:
+        f.write(json.dumps(row) + "\n")
+    ev.emit("agent_done", stage=stage, cost_usd=cost, turns=row["turns"], ok=ok)
+    print(f"  {stage}: ${cost:.3f} · {row['turns']} turns · {row['secs']} s")
+    if not ok:
+        why = (result or {}).get("subtype") or f"exit {proc.returncode}"
+        raise AgentError(f"{stage} agent failed: {why} {str((result or {}).get('result') or '')[:300]} (see {log})")
+    return {"cost": cost, "turns": row["turns"], "reads": reads}
+
+
+def read_json(p: Path):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def review_passes(review: dict | None) -> bool:
+    """The critic's numbers decide, not its verdict word."""
+    s = (review or {}).get("scores") or {}
+    if any(not isinstance(s.get(k), (int, float)) for k in SCORES):
+        return False
+    return review.get("verdict") == "pass" and min(s[k] for k in SCORES) >= 7 and s["safety"] >= 9
+
+
+def visual_faults(review: dict | None, lines: list[str], pictures: dict[str, Path], reads: set[str]) -> tuple[list[dict], list[str]]:
+    """→ (faults, lines nobody really looked at)."""
+    said = {s.get("line"): s for s in (review or {}).get("shots", []) if isinstance(s, dict)}
+    faults, unseen = [], []
+    for line in lines:
+        if line not in said or str(pictures[line].resolve()) not in reads:
+            unseen.append(line)
+            continue
+        faults += [{"line": line, **f} for f in said[line].get("faults") or [] if isinstance(f, dict) and f.get("kind")]
+    return faults, unseen
+
+
+def audit_faults(audit: list[dict] | None) -> list[dict]:
+    """One entry per shot and kind from the engine's geometry audit (three moments per shot)."""
+    out = {}
+    for a in audit or []:
+        for f in a.get("faults", []):
+            out.setdefault((a["line"], f["kind"]), {"line": a["line"], "kind": f["kind"], "detail": f["detail"], "by": "geometry"})
+    return list(out.values())
+
+
+def learn_words(faults: list[dict], script: dict, path: Path) -> list[str]:
+    """word_split faults repair themselves: the word joins the dictionary if it really is in that line."""
+    text = {l["id"]: l["text"] for l in script["lines"]}
+    have = set(path.read_text(encoding="utf-8").split("\n")) if path.exists() else set()
+    new = []
+    for f in faults:
+        w = str(f.get("word") or "").strip()
+        if f["kind"] == "word_split" and re.fullmatch(r"[\u0E00-\u0E7F]{3,24}", w) and w in text.get(f["line"], "") and w not in have:
+            have.add(w)
+            new.append(w)
+    if new:
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write("\n".join(new) + "\n")
+    return new

@@ -1,0 +1,49 @@
+---
+name: clip-writer
+description: Write or revise the narration script (script.json) of one blocky ShortClip episode in Thai. Use when an episode needs a script, or when the critic or the owner sent fixes. Not for shots, camera or sound.
+---
+# Clip writer
+
+You write one file, `EPDIR/script.json`. The director decides pictures later; you never describe camera or staging.
+
+## Read first
+1. `blocky/series/<series>/bible.json`: the plan for this episode, `story_rules`, characters.
+2. `blocky/series/<series>/channel.json`: `voices` (who may speak), `signature` (the show's sound), `gates` (rules a machine checks).
+3. `EPDIR/facts.json` if it exists. You may only state facts listed there.
+4. The previous one or two `script.json` files of the series, for continuity. Never reuse their jokes or hook sentence.
+5. `EPDIR/review.json` if you are revising. Fix every item in `fixes`, change nothing else.
+
+## Shape
+| Seconds | Beat | Job |
+|---|---|---|
+| 0–2.8 | hook, line 1 | show name + short episode name, read aloud, at most 9 words. Add `"speed": 1.6` if long |
+| 2.8–8 | hook | something is already going wrong. A number or a deadline in the first four lines. Do not answer it |
+| 8–15 | setup | who, where, why this person would believe it |
+| 15–42 | escalate | three steps, each clearly worse than the last |
+| 42–52 | twist | makes the viewer re-read the beginning |
+| 52–62 | cliff | the lesson, then a new question that the next episode answers |
+
+- 16–20 lines. One idea per line, 5–11 Thai words. All speech together about 48–54 seconds after speed-up (roughly 700–860 Thai characters).
+- Every line must be easy to say aloud. No Latin letters, digits, brackets or emoji in `text`: write numbers as Thai words (1441 → หนึ่งสี่สี่หนึ่ง). Digits belong in `on_screen`.
+- The narrator tells it to "คุณ". Characters may speak too: set `"voice"` to a key of `channel.json.voices`, and write only their words. Use 4–7 spoken lines per episode; they carry the comedy. Never let one character have three lines in a row.
+- Comedy comes from people being far too serious about something silly, from contrast between what is said and what is true, and from a running gag that returns in the cliff. Never laugh at the victim for being stupid: the trick is clever, the victim is human.
+- `on_screen`: at most 5 words, adds something the voice does not say, or `""`. Never a copy of the line.
+- `sig`: how many times the signature sound plays right after this line (0–3), 3–7 in the whole episode. It marks a story event, so set it on the line **before** the one that tells it: the phone goes "ting", then the voice reads the message. The system plays the sound, so never write the signature word itself in `text`.
+
+## If the channel teaches a real danger (`gates.facts`)
+- Put `"facts": ["f1"]` on each line that states a real-world fact.
+- Show the pressure and the warning sign. Never give steps, tools, wording or numbers that would help someone run the scam.
+- No real company, bank, brand, app, person or police unit. Made-up names only. The public hotline 1441 is allowed.
+- One line gives the single warning sign to remember. It must be true, short and usable tomorrow.
+
+## File
+```json
+{"series": "...", "episode": 1, "title": "<show> EP.1 : <name>", "title_options": ["", "", ""], "hook_type": "countdown|forbidden|midscene|lie",
+ "logline": "", "target_seconds": 60, "end_tease": "question for the end card, at most 6 words",
+ "beats": {"hook": ["l01"], "setup": [], "escalate": [], "twist": [], "cliff": []},
+ "lines": [{"id": "l01", "beat": "hook", "text": "", "on_screen": "", "sig": 0, "voice": "crook", "facts": ["f1"]}]}
+```
+`voice` and `facts` are optional. `hook_type` must be one of the four words.
+
+## Finish
+Run `python3 blocky/make.py check EPDIR --script` until it passes. Read the script once from top to bottom as a viewer who knows nothing. If any line would make you scroll away, rewrite it. Reply with one short sentence.

@@ -1,0 +1,150 @@
+"""Blocky agents and channel rules: everything here is free (no Claude call, no browser)."""
+import copy
+import json
+import re
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "blocky"))
+
+from pipeline import agents, audio, timeline, validate  # noqa: E402
+
+OLD = ROOT / "blocky/series/huss-town/ep1"
+SCAM = ROOT / "blocky/series/scam-town"
+VOCAB = json.loads((ROOT / "blocky/vocab.json").read_text())
+CHANNEL = json.loads((SCAM / "channel.json").read_text())
+FACTS = json.loads((SCAM / "ep1/facts.json").read_text())
+
+
+def old():
+    return json.loads((OLD / "script.json").read_text()), json.loads((OLD / "shots.json").read_text())
+
+
+def scam():
+    """The old episode dressed as a scam episode that satisfies every channel rule."""
+    script, shots = old()
+    script["lines"][3]["facts"] = ["f1"]
+    shots["shots"][5]["props"] = [{"id": "blackhat", "pos": [1, 0, 1], "hidden": True}]
+    shots["shots"][-1]["text_style"] = "flag"
+    return script, shots
+
+
+class VocabularyTests(unittest.TestCase):
+    def test_every_word_is_implemented_by_the_engine_or_the_mixer(self):
+        engine = "".join((ROOT / "blocky/engine" / f).read_text() for f in ("blocky.js", "sets.js", "props.js", "phone.js"))
+        mixer = (ROOT / "blocky/pipeline/audio.py").read_text()
+        for key in ("act", "mood", "fx", "text_style", "set", "light", "hold", "prop", "phone_app", "crowd"):
+            for word in VOCAB[key]:
+                if word in ("neutral", "idle", "town", "party", "speaker_pulse"):  # the defaults / the beat marker
+                    continue
+                self.assertRegex(engine, rf"\b{re.escape(word)}\b", f"{key} {word} is accepted but never drawn")
+        for cue in VOCAB["music"]:
+            if cue != "silence":
+                self.assertIn(cue, mixer, f"music cue {cue} is never played")
+
+    def test_gate_reads_the_vocabulary(self):
+        self.assertEqual(validate.ACTS, set(VOCAB["act"]))
+        self.assertIn("handover", validate.ACTS)
+
+
+class ChannelRuleTests(unittest.TestCase):
+    def problems(self, script, shots, facts=FACTS):
+        return " | ".join(validate.channel_rules(script, shots, CHANNEL, facts))
+
+    def test_complete_episode_passes(self):
+        self.assertEqual(self.problems(*scam()), "")
+
+    def test_claims_need_a_source(self):
+        script, shots = scam()
+        script["lines"][3]["facts"] = ["f99"]
+        self.assertIn("no source", self.problems(script, shots))
+        self.assertIn("at least 2 facts", self.problems(*scam(), facts=None))
+
+    def test_hat_is_planted_once_and_before_the_twist(self):
+        script, shots = scam()
+        shots["shots"][6]["props"] = copy.deepcopy(shots["shots"][5]["props"])
+        self.assertIn("exactly one", self.problems(script, shots))
+        script, shots = scam()
+        shots["shots"][-1]["props"] = shots["shots"][5].pop("props")
+        self.assertIn("before the twist", self.problems(script, shots))
+
+    def test_warning_card_is_required(self):
+        script, shots = scam()
+        shots["shots"][-1]["text_style"] = "pop"
+        self.assertIn("flag", self.problems(script, shots))
+
+    def test_phone_never_shows_a_possible_real_address(self):
+        phone = {"app": "sms", "title": "ขนส่งด่วน", "msgs": [{"from": "them", "text": "กด parcel-pay.com"}]}
+        self.assertTrue(any(".example" in p for p in validate._phone(phone)))
+        phone["msgs"][0]["text"] = "กด parcel-pay.example"
+        self.assertEqual(validate._phone(phone), [])
+
+    def test_script_can_be_checked_before_shots_exist(self):
+        script, _ = old()
+        self.assertEqual(validate.check(script, None, "huss-town", 1), [])
+
+
+class TimelineTests(unittest.TestCase):
+    def build(self, channel):
+        script, shots = old()
+        script["lines"][4]["voice"] = "crook"
+        return timeline.build(script, shots, {l["id"]: 2.5 for l in script["lines"]}, channel)
+
+    def test_dictionary_keeps_thai_words_whole(self):
+        self.assertIn("ห่วงบาส", timeline.split_words("ลูกไม่เคยลงห่วงบาสมาตลอด"))
+
+    def test_channel_signature_and_voice_reach_the_engine(self):
+        tl = self.build(CHANNEL)
+        self.assertEqual(tl["signature"]["sound"], "ting")
+        self.assertEqual(tl["lines"][4]["voice"], "crook")
+        self.assertEqual(self.build(None)["signature"]["sound"], "huss")
+
+    def test_new_sounds_are_audible_and_repeatable(self):
+        for make in (audio.ting, lambda: audio.ring(1.5), audio.coins, lambda: audio.siren(1.5)):
+            a, b = make(), make()
+            self.assertGreater(abs(a).max(), 0.05)
+            self.assertTrue((a == b).all())
+
+
+class AgentCheckTests(unittest.TestCase):
+    def test_scores_decide_not_the_verdict_word(self):
+        good = {"verdict": "pass", "scores": {k: 9 for k in agents.SCORES}}
+        self.assertTrue(agents.review_passes(good))
+        self.assertFalse(agents.review_passes({**good, "scores": {**good["scores"], "safety": 8}}))
+        self.assertFalse(agents.review_passes({"verdict": "pass", "scores": {"hook": 9}}))
+        self.assertFalse(agents.review_passes(None))
+
+    def test_a_picture_that_was_not_opened_is_not_reviewed(self):
+        pics = {"l01": Path("/x/l01.jpg"), "l02": Path("/x/l02.jpg")}
+        review = {"shots": [{"line": "l01", "ok": True, "faults": []}, {"line": "l02", "ok": True, "faults": []}]}
+        faults, unseen = agents.visual_faults(review, ["l01", "l02"], pics, {"/x/l01.jpg"})
+        self.assertEqual((faults, unseen), ([], ["l02"]))
+
+    def test_split_word_joins_the_dictionary_only_if_it_is_in_the_line(self):
+        script = {"lines": [{"id": "l01", "text": "ลงห่วงบาสมาตลอด"}]}
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "words.txt"
+            p.write_text("# words\n", encoding="utf-8")
+            faults = [{"line": "l01", "kind": "word_split", "word": w} for w in ("ห่วงบาส", "ปลาทอง", "rm -rf", "ห่วงบาส")]
+            self.assertEqual(agents.learn_words(faults, script, p), ["ห่วงบาส"])
+            self.assertEqual(p.read_text(encoding="utf-8").split(), ["#", "words", "ห่วงบาส"])
+
+    def test_every_agent_has_a_skill_and_a_model(self):
+        models = json.loads((ROOT / "config/models.json").read_text())
+        for stage, skill in (("writer", "clip-writer"), ("critic", "clip-critic"), ("director", "clip-director"), ("look", "clip-visual-qa")):
+            self.assertIn(stage, models)
+            self.assertNotIn("---\nname", agents.skill_text(skill))
+
+    def test_empty_purse_stops_before_spending(self):
+        purse = agents.Purse(1.0)
+        purse.spent = 0.99
+        with self.assertRaises(agents.AgentError):
+            agents.run(None, "writer", "clip-writer", "", OLD, purse)
+
+
+if __name__ == "__main__":
+    unittest.main()

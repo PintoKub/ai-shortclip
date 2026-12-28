@@ -9,15 +9,13 @@ from pathlib import Path
 
 from shortclip.validate import ValidationError, validate_script
 
-# The engine's vocabulary. Anything else in shots.json is refused here, before money is spent.
-ACTS = {"idle", "hold", "dribble", "dribble_tired", "walk", "walk_laugh", "walk_point", "dance", "laugh", "point",
-        "exhausted", "shock", "look_up", "announce", "phone", "phone_show", "hype", "gasp", "sit", "cry", "run"}
-MOODS = {"neutral", "focus", "sad", "laugh", "happy", "shock", "tired", "smug", "shout", "angry"}
-FX = {"invites", "speaker_pulse", "sweat", "mic_glint", "cable", "phone_chart", "no_voice", "confetti", "zoom_lines"}
-TEXT_STYLES = {"title", "clock", "pop", "place", "huss", "quote", "alert", "meter", "name", "chart", "poster", "cliff"}
-PLAZA = {"on", "off", "speakers", "huss"}
-CROWD = {"party", "frozen", "freeze_then_dance", "dance", "none"}
-MUSIC = {"intro", "chill", "cut", "silence", "remix", "sting", "tension", "cliff"}
+# The engine's vocabulary lives in blocky/vocab.json (one list for gate, skills and engine tests).
+# Anything else in shots.json is refused here, before money is spent.
+VOCAB = json.loads((Path(__file__).resolve().parent.parent / "vocab.json").read_text(encoding="utf-8"))
+ACTS, MOODS, FX = set(VOCAB["act"]), set(VOCAB["mood"]), set(VOCAB["fx"])
+TEXT_STYLES, PLAZA, CROWD, MUSIC = set(VOCAB["text_style"]), set(VOCAB["plaza"]), set(VOCAB["crowd"]), set(VOCAB["music"])
+SETS, LIGHTS, PROPS, HOLDS, APPS = (set(VOCAB[k]) for k in ("set", "light", "prop", "hold", "phone_app"))
+NEEDS_TO = {"walk", "walk_laugh", "walk_point", "run"}
 CAST_IDS = re.compile(r"^(ch[1-8]|npc\d{1,2})$")
 FFPROBE = os.environ.get("FFPROBE", "ffprobe")
 FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
@@ -27,15 +25,70 @@ def _vec(v, n=3):
     return isinstance(v, list) and len(v) == n and all(isinstance(x, (int, float)) for x in v)
 
 
-def check(script: dict, shots: dict, series: str, number: int) -> list[str]:
+def _phone(p: dict) -> list[str]:
+    out, app = [], p.get("app")
+    if app not in APPS:
+        return [f"phone.app must be one of {sorted(APPS)}"]
+    if not str(p.get("title", "")).strip():
+        out.append("phone.title missing")
+    if len(str(p.get("title", ""))) > 22:
+        out.append("phone.title is longer than 22 characters")
+    if app in ("sms", "chat"):
+        msgs = p.get("msgs") or []
+        if not 1 <= len(msgs) <= 4:
+            out.append("phone.msgs needs 1–4 messages")
+        out += [f"phone message longer than 60 characters: {m.get('text')}" for m in msgs if len(str(m.get("text", ""))) > 60]
+        out += ["phone message needs from 'them' or 'me' and text" for m in msgs if m.get("from") not in ("them", "me") or not m.get("text")]
+    if app == "bank" and not all(isinstance(p.get(k), (int, float)) for k in ("from", "to")):
+        out.append("phone.bank needs numbers from and to")
+    if app == "web" and (not p.get("url") or not 1 <= len(p.get("fields") or []) <= 3):
+        out.append("phone.web needs url and 1–3 fields")
+    # a made-up scam address must never be a real site: only the reserved .example domain
+    for url in re.findall(r"[A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z]{2,}", json.dumps(p, ensure_ascii=False)):
+        if not url.lower().endswith(".example"):
+            out.append(f"address {url} could be real: use a name ending in .example")
+    return out
+
+
+def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) -> list[str]:
+    """Rules a channel switches on in channel.json → "gates"."""
+    g, p = channel.get("gates") or {}, []
+    beat = {l["id"]: l["beat"] for l in script["lines"]}
+    if g.get("facts"):
+        known = {f.get("id") for f in (facts or {}).get("facts", []) if str(f.get("url", "")).startswith("https://") and f.get("claim")}
+        used = {f for l in script["lines"] for f in l.get("facts", [])}
+        if len(known) < 2:
+            p.append("facts.json: need at least 2 facts, each with a claim and an https source url")
+        p += [f"script: line uses fact {f}, which has no source in facts.json" for f in sorted(used - known)]
+        if not used:
+            p.append('script: no line points to a fact (add "facts": ["f1"] to the lines that state one)')
+    if g.get("hidden_prop") and shots:
+        planted = [s["line"] for s in shots["shots"] for x in s.get("props", []) if x.get("id") == g["hidden_prop"] and x.get("hidden")]
+        if len(planted) != 1:
+            p.append(f"shots: plant exactly one {g['hidden_prop']} with \"hidden\": true (found {len(planted)})")
+        elif beat.get(planted[0]) in ("twist", "cliff"):
+            p.append(f"shots: the hidden {g['hidden_prop']} must be planted before the twist")
+    if g.get("flag_card") and shots and sum(s.get("text_style") == "flag" for s in shots["shots"]) != 1:
+        p.append("shots: exactly one shot must use text_style 'flag' (the warning sign to remember)")
+    voices = set(channel.get("voices") or {})
+    p += [f"script: {l['id']} uses unknown voice {l['voice']}" for l in script["lines"] if l.get("voice") and l["voice"] not in voices]
+    return p
+
+
+def check(script: dict, shots: dict, series: str, number: int, channel: dict | None = None,
+          facts: dict | None = None) -> list[str]:
+    channel = channel or {}
     problems = []
     try:
         validate_script(script, series, number)
     except ValidationError as exc:
         problems.append(f"script: {exc}")
         return problems
-    if any(line.get("huss", 0) not in range(0, 7) for line in script["lines"]):
-        problems.append("script: huss must be 0–6 per line")
+    if any(line.get("sig", line.get("huss", 0)) not in range(0, 7) for line in script["lines"]):
+        problems.append("script: sig (signature sound) must be 0–6 per line")
+    problems += channel_rules(script, shots, channel, facts)
+    if shots is None:  # the writer's turn: there are no shots yet
+        return problems
     rows = shots.get("shots", [])
     ids = [l["id"] for l in script["lines"]]
     if [s.get("line") for s in rows] != ids:
@@ -57,6 +110,17 @@ def check(script: dict, shots: dict, series: str, number: int) -> list[str]:
             problems.append(f"{tag}: world.crowd must be one of {sorted(CROWD)}")
         if w.get("music", "silence") not in MUSIC:
             problems.append(f"{tag}: world.music must be one of {sorted(MUSIC)}")
+        if w.get("set", "town") not in SETS:
+            problems.append(f"{tag}: world.set must be one of {sorted(SETS)}")
+        if "light" in w and w["light"] not in LIGHTS:
+            problems.append(f"{tag}: world.light must be one of {sorted(LIGHTS)}")
+        if "phone" in s:
+            problems += [f"{tag}: {x}" for x in _phone(s["phone"])]
+        for pr in s.get("props", []):
+            if pr.get("id") not in PROPS or not _vec(pr.get("pos")):
+                problems.append(f"{tag}: prop {pr.get('id')} must be one of {sorted(PROPS)} with pos [x,y,z]")
+        if "text_at" in s and s["text_at"] not in [c.get("id") for c in s.get("cast", [])]:
+            problems.append(f"{tag}: text_at must name someone in this shot's cast")
         for fx in s.get("fx", []):
             if fx not in FX:
                 problems.append(f"{tag}: unknown fx {fx}")
@@ -65,6 +129,12 @@ def check(script: dict, shots: dict, series: str, number: int) -> list[str]:
                 problems.append(f"{tag}: cast id {c.get('id')} must be ch1..ch8 or npcN")
             if c.get("act", "idle") not in ACTS:
                 problems.append(f"{tag}: unknown act {c.get('act')}")
+            if c.get("act") in NEEDS_TO and "to" not in c:
+                problems.append(f"{tag}: act {c['act']} needs `to`")
+            if "hold" in c and c["hold"] not in HOLDS:
+                problems.append(f"{tag}: hold must be one of {sorted(HOLDS)}")
+            if "as" in c and c["as"] not in (channel.get("disguises") or {}):
+                problems.append(f"{tag}: unknown disguise {c['as']}")
             if c.get("mood", "neutral") not in MOODS:
                 problems.append(f"{tag}: unknown mood {c.get('mood')}")
             if not _vec(c.get("pos")) or ("to" in c and not _vec(c["to"])):

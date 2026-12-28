@@ -1,0 +1,31 @@
+{
+ "channel": "เมืองนี้โจรเยอะ",
+ "voice": {"engine": "gtranslate", "lang": "th", "speed": 1.48},
+ "voices": {
+  "crook": {"speaker": "ch4", "pitch": 0.78, "speed": 1.4},
+  "tun": {"speaker": "ch2", "pitch": 1.28, "speed": 1.4},
+  "mayor": {"speaker": "ch3", "pitch": 0.88, "speed": 1.4},
+  "officer": {"speaker": "ch5", "pitch": 1.1, "speed": 1.4},
+  "aunt": {"speaker": "ch6", "pitch": 1.18, "speed": 1.35}
+ },
+ "voice_note": "gtranslate has no commercial licence: drafts only. Before the first public post set voice.engine to 'gcloud' (needs GOOGLE_TTS_API_KEY).",
+ "signature": {"word": "ติ๊ง!", "sound": "ting"},
+ "gates": {"facts": true, "hidden_prop": "blackhat", "flag_card": true},
+ "visual_qa": true,
+ "budget_usd": 2.0,
+ "cover_text": ["เมืองนี้", "โจรเยอะ"],
+ "cast": {
+  "ch1": {"name": "คุณ", "skin": "#f0bf95", "shirt": "#35b36a", "stripe": "#ffffff", "pants": "#34405e", "shoes": "#ffffff", "hair": "short", "hair_color": "#3a2418", "phone": true},
+  "ch2": {"name": "ไข่ตุ๋น", "skin": "#f3d9a4", "shirt": "#ffcf33", "pants": "#3b5ea8", "shoes": "#f4f4f0", "hat": "bucket", "hat_color": "#7d3fd1", "phone": true},
+  "ch3": {"name": "นายก", "skin": "#f2b8a8", "shirt": "#7c8088", "pants": "#4a4d55", "shoes": "#111111", "hat": "tophat", "hat_color": "#15151a", "mustache": true, "sash": "#d1232a", "height": 1.12},
+  "ch4": {"name": "พี่หมวกดำ", "skin": "#e6ae84", "shirt": "#25252f", "pants": "#1a1a22", "shoes": "#111111", "hat": "fedora", "hat_color": "#17171d", "mustache": "curly", "tie": "#e3262f", "phone": true},
+  "ch5": {"name": "หมวดแก้ว", "skin": "#d79d70", "shirt": "#2f4a8c", "pants": "#22315c", "shoes": "#111111", "hair": "bun", "hair_color": "#1a1210", "hat": "police", "hat_color": "#24356b", "badge": "#ffd23f"},
+  "ch6": {"name": "ป้าจุก", "skin": "#eab892", "shirt": "#ff7fae", "pants": "#7a4fa0", "shoes": "#d8322b", "hair": "bun", "hair_color": "#b9bcc6", "glasses": true, "phone": true}
+ },
+ "disguises": {
+  "courier": {"shirt": "#ff7a1a", "stripe": "#ffffff", "pants": "#3a3a46", "hat": "cap", "hat_color": "#ff7a1a", "tie": null, "backpack": "#c4540a"},
+  "agent": {"hat": "none", "headset": true, "hair": "short", "hair_color": "#15151a"},
+  "clerk": {"hat": "none", "hair": "short", "hair_color": "#15151a", "shirt": "#5a7fd0", "tie": "#ffffff", "glasses": true},
+  "police": {"hat": "police", "hat_color": "#24356b", "shirt": "#3b5190", "pants": "#22315c", "tie": null, "badge": "#c0c4cc"}
+ }
+}

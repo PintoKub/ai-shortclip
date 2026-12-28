@@ -1,0 +1,17 @@
+# Words the Thai tokenizer splits wrongly, one per line. Subtitles never break inside them.
+# Found by the clip-visual-qa skill: add the word here, rebuild, done.
+ห่วงบาส
+สนามบาส
+ลูกบาส
+มิจฉาชีพ
+คอลเซ็นเตอร์
+พัสดุตกค้าง
+ค่าธรรมเนียม
+รหัสโอทีพี
+โอทีพี
+บัญชีม้า
+หนึ่งสี่สี่หนึ่ง
+บล็อกทาวน์
+หมวกดำ
+ไข่ตุ๋น
+หนวดงอน

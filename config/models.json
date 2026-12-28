@@ -2,6 +2,9 @@
  "note": "Model per role. Plain aliases (sonnet / opus / haiku) or full Claude model ids work with your own ANTHROPIC_API_KEY. Behind a gateway/proxy, use the ids your gateway exposes and add them to `choices`.",
  "default": "sonnet",
  "writer": "sonnet",
+ "critic": "sonnet",
+ "director": "sonnet",
+ "look": "sonnet",
  "animator": "sonnet",
  "planner": "sonnet",
  "thumbnail": "sonnet",
@@ -13,6 +16,9 @@
  "roles": {
   "planner": "Planner (ideas / concepts / summary / bible)",
   "writer": "Script writer",
+  "critic": "Script critic (blocky)",
+  "director": "Shot director (blocky)",
+  "look": "Visual QA, looks at every shot (blocky)",
   "animator": "Animator (draws the whole episode)",
   "thumbnail": "Cover maker (clickbait cover text)"
  }

@@ -1,0 +1,56 @@
+{
+ "note": "The one list of words the engine can draw. The gate refuses anything else, the clip-director skill reads it, and tests check that the engine implements every word.",
+ "act": {
+  "idle": "stand, breathe, look around", "hold": "hold something in front with both hands", "dribble": "bounce the ball (cast with ball)",
+  "dribble_tired": "bounce the ball, bent over", "walk": "needs `to`", "walk_laugh": "walk past laughing, needs `to`",
+  "walk_point": "walk past pointing, needs `to`", "run": "needs `to`", "dance": "arms up on the beat", "laugh": "lean back laughing",
+  "point": "point forward", "exhausted": "hands on knees", "shock": "jump, arms up", "look_up": "look at the sky", "announce": "big speech gestures",
+  "phone": "phone at the ear, still", "phone_show": "hold the phone out", "hype": "wave one arm on the beat", "gasp": "hand on chest, breathing hard",
+  "sit": "sit on something 0.36 m high", "cry": "face in hands", "scroll": "look down at the phone, thumb moving", "sit_scroll": "sit and look at the phone",
+  "type": "sit and type on a desk", "call": "phone at the ear, free hand talking", "handover": "hold something out to someone",
+  "sneak": "tiptoe bent over; `to` optional", "think": "hand on chin", "facepalm": "hand over the eyes", "cheer": "jump with both arms up",
+  "panic": "run on the spot, arms waving", "caught": "wrists together, head down"
+ },
+ "mood": {"neutral": "", "focus": "", "sad": "", "laugh": "", "happy": "", "shock": "", "tired": "", "smug": "", "shout": "", "angry": ""},
+ "fx": {
+  "invites": "party cards fly past (town)", "speaker_pulse": "marks a shot about the giant speakers (they always pulse)", "sweat": "drops around ch1's head",
+  "mic_glint": "glint on the microphone under the hoop (town)", "cable": "light runs along the cable (town)", "phone_chart": "song chart on ch2's phone",
+  "no_voice": "empty speech bubble on ch1", "confetti": "coloured paper falls", "zoom_lines": "comic speed lines",
+  "ring": "phone rings: sound, arcs and shaking phone", "money_fly": "banknotes fly up and away from ch1", "hat_circle": "red marker circle drawn around the black hat prop",
+  "hat_glint": "star glint on the black hat prop", "siren": "red and blue light sweep"
+ },
+ "text_style": {
+  "title": "first shot only", "clock": "big red digital clock, on_screen starts with the time", "pop": "yellow sticker", "place": "place name with a pin",
+  "huss": "no label, bigger signature word", "quote": "speech bubble, set text_at to a cast id", "alert": "red shouting box with flash", "meter": "energy bar draining, on_screen 'word 5%'",
+  "name": "name chip next to text_at", "chart": "song chart", "poster": "poster, on_screen 'small line: big line'", "cliff": "last line only, big question",
+  "flag": "the warning-sign card of the episode, one short sentence"
+ },
+ "plaza": {"on": "party lights", "off": "dark", "speakers": "only speakers glow", "huss": "lights flash on the breath"},
+ "crowd": {"party": "", "frozen": "", "freeze_then_dance": "", "dance": "", "none": "nobody in the plaza"},
+ "music": {"intro": "muffled party", "chill": "muffled party with pads", "cut": "party that loses power", "silence": "", "remix": "full party",
+  "sting": "boom and stab, for a twist", "tension": "low pulsing bass", "cliff": "drone and heartbeat", "bounce": "sunny plucked tune, comedy", "sneaky": "tiptoe bass and plucks, the crook is near"},
+ "light": {"night": "", "day": "", "evening": ""},
+ "hold": {"parcel": "cardboard parcel", "cash": "bundle of banknotes", "bankbook": "bank book", "blackhat": "the black hat"},
+ "prop": {
+  "blackhat": "the crook's black hat, 0.55 m wide. The planted one gets \"hidden\": true", "parcel": "cardboard parcel 0.7 m", "boxes": "stack of three moving boxes, 1.6 m high",
+  "cash": "bundle of banknotes", "bankbook": "bank book", "laptop": "open laptop, screen faces +z", "van": "small delivery van, 3.4 m long, faces +x", "desk": "office desk, top at 0.82 m"
+ },
+ "phone_app": {
+  "sms": "{app,title,msgs:[{from:'them'|'me',text,link?}]}", "chat": "same as sms, coloured header", "call": "{app,title,sub}",
+  "bank": "{app,title,from,to}: the balance counts from → to", "web": "{app,url,title,fields:[..],button}: the form fills itself in"
+ },
+ "set": {
+  "town": {"light": "night", "about": "Outdoor town. Units are metres, y is up, people are 1.9 tall, face centre y≈1.55. `face` 0 looks at +z.",
+   "map": {"road in front of the houses": "z 7–9, x -40..40, best for day scenes: put people at z 8, camera at z 12–14 looking at -z (houses and the court behind them)", "court": "centre (0,0,0), hoop (0,3,-4.6)", "bush": "(8.6,0,1.2)", "party plaza": "centre (-28,0,-40), stage (-28,1.5,-47)", "whole town": "camera y 10–20 looking at (-8,0,-18)"},
+   "avoid": "camera inside houses; a fence stands at z 4.9 for x -7.5..-2.5 and 2.5..7.5, and at x ±7.5 for z -6.6..4.9: never look at a face through it"},
+  "home": {"light": "day", "about": "Your new living room. Floor x -5..5, z -4..8. Back wall z -4. No front wall: film from +z.",
+   "map": {"sofa seat": "(-1.6, 0.05, -2.55), act sit_scroll or sit, face 0", "low table": "(-1.5,0.55,-1.0)", "front door": "centre (2.9,0,-3.9), world.door 'open' or 'closed'; a visitor stands at (2.9,0,-3.2) face 0", "window": "(-2.7,2.5,-4)", "moving boxes": "stack at (-4.3,0,-3.1), top at y 1.65: good hat hiding place", "shelf": "right wall, top at (4.6,1.5,-1.4)", "open floor": "x -1..3, z -1..3"},
+   "cams": {"wide": "from [0.3,2.3,7.2] look [0,1.4,-3] fov 52", "sofa": "from [-1.5,1.8,1.6] look [-1.6,1.25,-2.6]", "door": "from [2.2,1.8,1.4] look [2.9,1.45,-3.4]", "close on floor (0.5,0,0)": "from [0.5,1.65,2.9] look [0.5,1.5,0]"}},
+  "hideout": {"light": "night", "about": "The crook's call centre. Floor x -5.5..5.5, z -4.5..8. Back wall z -4.5 with the score board. Film from +z.",
+   "map": {"chairs": "(-3,0.05,-2.7), (0,0.05,-2.7), (3,0.05,-2.7), act type or sit, face 0; a desk is in front of each", "score board": "(0,3.0,-4.3)", "disguise rack": "(4.6,0,-3.2): courier cap, police cap, black hat", "open floor": "x -4..4, z 0..4"},
+   "cams": {"wide": "from [0,2.6,7.4] look [0,1.7,-3] fov 54", "boss desk": "from [0.2,1.8,1.6] look [0,1.35,-2.7]", "rack": "from [3.2,1.7,0.6] look [4.5,1.5,-3.2]"}},
+  "station": {"light": "day", "about": "Block Town police station. Floor x -5..5, z -4..8. Back wall z -4. Film from +z.",
+   "map": {"officer behind the counter": "(0.2,0,-2.6) face 0", "in front of the counter": "z -0.4..2", "cell": "bars at z -2.4, x -4.8..-2.3; a prisoner stands at (-3.5,0,-3.2) face 0", "1441 poster": "(3.6,2.5,-3.9)", "bench": "(3.6,0.36,-2.6)"},
+   "cams": {"wide": "from [0.2,2.2,6.8] look [0,1.5,-3] fov 52", "cell": "from [-3.2,1.7,1.2] look [-3.5,1.45,-3.2]", "counter": "from [0.2,1.8,1.6] look [0.2,1.45,-2.6]"}}
+ }
+}

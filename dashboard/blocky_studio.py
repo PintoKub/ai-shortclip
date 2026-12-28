@@ -20,7 +20,7 @@ SERIES = ROOT / "blocky" / "series"
 MAKE = ROOT / "blocky" / "make.py"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 FILE_EXT = {".mp4", ".wav", ".png", ".jpg", ".json"}
-STAGES = ["voice", "timeline", "audio", "render", "qa", "snap", "cover"]
+STAGES = ["voice", "timeline", "look", "audio", "render", "qa", "snap", "cover"]
 
 
 class StudioError(ValueError):
@@ -59,7 +59,7 @@ def run_info(d: Path) -> dict:
 def status_of(d: Path) -> str:
     run = run_info(d)
     if run.get("running"):
-        return "writing" if run.get("cmd") == "new" else "rendering"
+        return "writing" if run.get("cmd") in ("new", "direct") else "rendering"
     if not (d / "script.json").exists():
         return "empty"
     qa = _load(d / "out/qa.json", {}) or {}
@@ -107,7 +107,7 @@ def episode(slug: str, n: int) -> dict:
     live = sorted(p.name for p in (out / "live").glob("w*.jpg")) if (out / "live").is_dir() else []
     return {"slug": slug, "n": int(n), "status": status_of(d), "approved": (d / "APPROVED").exists(),
             "script": _load(d / "script.json"), "shots": _load(d / "shots.json"), "timeline": summary,
-            "qa": _load(out / "qa.json"), "run": run_info(d), "files": files, "snaps": snaps, "live": live}
+            "review": _load(d / "review.json"), "look": _load(out / "look.json"), "qa": _load(out / "qa.json"), "run": run_info(d), "files": files, "snaps": snaps, "live": live}
 
 
 def events(slug: str, n: int, since: int = -1) -> dict:

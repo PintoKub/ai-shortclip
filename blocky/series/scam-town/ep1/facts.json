@@ -1,0 +1,10 @@
+{
+ "checked": "2026-12-28",
+ "note": "Found by web search. The two official government pages could not be opened from the build machine, so f4 rests on search extracts. Owner: open the links once before the first public post.",
+ "facts": [
+  {"id": "f1", "claim": "มิจฉาชีพส่ง SMS อ้างว่ามีพัสดุตกค้าง แล้วพาไปหน้าเว็บที่ให้กรอกข้อมูลบัตร", "url": "https://www.thaipost.net/general-news/234119/"},
+  {"id": "f2", "claim": "ไปรษณีย์ไทยไม่มีนโยบายส่ง SMS เรียกเก็บค่าธรรมเนียม และขนส่งไม่แนบลิงก์ให้กรอกข้อมูลหรือจ่ายเงิน", "url": "https://www.tnnthailand.com/social/126724/", "more": ["https://www.bsgroupth.com/blog/16276/the-silent-threat-of-the-5g-era-exposing-the-scams"]},
+  {"id": "f3", "claim": "คนส่งของปลอมอาจรู้ชื่อ ที่อยู่ สินค้า และยอดเงินของเรา ข้อมูลตรงจึงไม่ได้แปลว่าเป็นของจริง", "url": "https://www.sanook.com/news/9852038/"},
+  {"id": "f4", "claim": "สายด่วน 1441 รับแจ้งเหตุตลอด 24 ชั่วโมง และช่วยระงับบัญชีต้องสงสัยได้", "url": "https://www.prd.go.th/th/content/category/detail/id/39/iid/340072", "more": ["https://www.thaigov.go.th/news/contents/details/74045"]}
+ ]
+}
