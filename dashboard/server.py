@@ -37,6 +37,7 @@ if str(ROOT) not in sys.path:  # the service starts in dashboard/'s parent but r
 DB_PATH = Path(os.environ.get("SHORTCLIP_DB", ROOT / "db/shortclip.db"))
 HTML = Path(__file__).with_name("index.html")
 BLOCKY_HTML = Path(__file__).with_name("blocky.html")
+FLOW_HTML = Path(__file__).with_name("flow.html")
 LOGIN_HTML = Path(__file__).with_name("login.html")
 PASS_FILE = Path(os.environ.get("SHORTCLIP_DASH_PASS", ROOT / ".dashboard_pass"))
 SECRET_FILE = ROOT / "db/.dashboard_secret"
@@ -416,6 +417,13 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     return self.json_response(bs.action(str(body.get("s", "")), int(body.get("e", 0)), match.group(1), body))
                 except bs.StudioError as exc:
+                    return self.json_response({"error": str(exc)}, 400)
+            match = re.fullmatch(r"/api/flow/([a-z_]+)", path)
+            if match:
+                from dashboard import flow_page
+                try:
+                    return self.json_response(flow_page.act(str(body.get("s", "")), match.group(1), body))
+                except flow_page.bs.StudioError as exc:
                     return self.json_response({"error": str(exc)}, 400)
             match = re.fullmatch(r"/api/plan/(\d+)/([a-z-]+)", path)
             if match and match.group(2) in PLAN_ACTIONS:
@@ -803,7 +811,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json_response({"error": "forbidden"}, 403)
                 return self.media(str(found), allow_public=True)
             if path in ("/app.js", "/app.css", "/publish.js", "/bible_edit.js", "/edit_stages.js", "/thumbs.js",
-                        "/studio.js", "/studio.css") and self.authed():
+                        "/studio.js", "/studio.css", "/flow.js", "/flow.css") and self.authed():
                 f = Path(__file__).with_name(path.lstrip("/"))
                 raw = f.read_bytes()
                 self.send_response(200)
@@ -822,6 +830,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file_response(HTML)
             if path == "/blocky":
                 return self.file_response(BLOCKY_HTML)
+            if path == "/flow":
+                return self.file_response(FLOW_HTML)
+            if path == "/api/flow/state":
+                from dashboard import flow_page
+                try:
+                    return self.json_response(flow_page.state(parse_qs(url.query).get("s", [""])[0]))
+                except flow_page.bs.StudioError as exc:
+                    return self.json_response({"error": str(exc)}, 404)
             if path.startswith("/api/blocky/"):
                 return self.blocky_get(path, {k: v[0] for k, v in parse_qs(url.query).items()})
             match = re.fullmatch(r"/api/episode/(\d+)/script", path)

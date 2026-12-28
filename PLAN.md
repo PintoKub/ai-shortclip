@@ -153,6 +153,10 @@ Third-party skills needed: **none**. HyperFrames is needed only for the frozen 2
 
 ## 8. Order of work
 
+> **Status:** phase 1 is built. The loop that was phase 5 is built too (`blocky/autopilot.py`, page `/flow`), with a
+> `playbook.json` that code changes only on evidence instead of a free-text `lessons.md`. Phase 3 waits for your approval of
+> EP.1, a YouTube connection and a licensed voice. Phase 4 (long-form) is not started.
+
 | Phase | Delivers | Done when |
 |---|---|---|
 | **1. Pilot episode** | vocabulary file, sets and props for EP.1–3, skills ③④⑤⑥, series bible | EP.1 of the new show renders, and Visual QA catches the three known EP.1 faults on the old episode |

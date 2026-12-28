@@ -24,7 +24,7 @@ def read_json(path: Path):
         raise ValidationError(f"invalid JSON {path}: {exc}") from exc
 
 
-def validate_script(data: dict, series: str, number: int) -> dict:
+def validate_script(data: dict, series: str, number: int, lines_range: tuple[int, int] = (15, 21)) -> dict:
     require(isinstance(data, dict), "script must be an object")
     require(data.get("series") == series, f"series must be {series}")
     require(int(data.get("episode", -1)) == number, f"episode must be {number}")
@@ -33,7 +33,8 @@ def validate_script(data: dict, series: str, number: int) -> dict:
     require(len(data.get("title_options", [])) == 3, "exactly 3 title_options required")
     require(data.get("hook_type") in {"countdown", "forbidden", "midscene", "lie"}, "invalid hook_type")
     lines = data.get("lines")
-    require(isinstance(lines, list) and 15 <= len(lines) <= 21, "script needs 18±3 lines")
+    require(isinstance(lines, list) and lines_range[0] <= len(lines) <= lines_range[1],
+            f"script needs {lines_range[0]}–{lines_range[1]} lines")
     ids = [x.get("id") for x in lines]
     require(len(ids) == len(set(ids)) and all(ids), "line ids must be unique")
     texts = [x.get("text", "").strip() for x in lines]

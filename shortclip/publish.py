@@ -31,7 +31,8 @@ import requests
 
 PLATFORMS = ("youtube", "tiktok", "instagram")
 SCOPES = {
-    "youtube": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly",
+    "youtube": "https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly "
+               "https://www.googleapis.com/auth/yt-analytics.readonly",
     "tiktok": "user.info.basic,video.upload,video.publish",
     "instagram": "instagram_business_basic,instagram_business_content_publish",
 }
@@ -40,6 +41,7 @@ REAL = {
     "google_token": "https://oauth2.googleapis.com/token",
     "yt_upload": "https://www.googleapis.com/upload/youtube/v3/videos",
     "yt_api": "https://www.googleapis.com/youtube/v3",
+    "yt_analytics": "https://youtubeanalytics.googleapis.com/v2/reports",
     "yt_thumb": "https://www.googleapis.com/upload/youtube/v3/thumbnails/set",
     "tt_auth": "https://www.tiktok.com/v2/auth/authorize/",
     "tt_api": "https://open.tiktokapis.com",
@@ -580,6 +582,8 @@ class Poster:
                             "categoryId": "1", "defaultLanguage": "th", "defaultAudioLanguage": "th"},
                 "status": {"privacyStatus": o["privacy"], "selfDeclaredMadeForKids": o["made_for_kids"],
                            "containsSyntheticMedia": o["synthetic"], "embeddable": True}}
+        if o.get("publish_at"):  # YouTube makes it public at that time; until then it must be private
+            meta["status"].update(privacyStatus="private", publishAt=o["publish_at"])
         r = self.http.post(url("yt_upload"), params={"uploadType": "resumable", "part": "snippet,status"},
                            headers={**self.acc._auth("youtube"), "Content-Type": "application/json; charset=UTF-8",
                                     "X-Upload-Content-Length": str(size), "X-Upload-Content-Type": "video/mp4"},

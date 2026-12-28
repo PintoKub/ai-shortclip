@@ -9,6 +9,8 @@ from pathlib import Path
 
 from shortclip.validate import ValidationError, validate_script
 
+from . import playbook  # noqa: E402
+
 # The engine's vocabulary lives in blocky/vocab.json (one list for gate, skills and engine tests).
 # Anything else in shots.json is refused here, before money is spent.
 VOCAB = json.loads((Path(__file__).resolve().parent.parent / "vocab.json").read_text(encoding="utf-8"))
@@ -76,17 +78,18 @@ def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) 
 
 
 def check(script: dict, shots: dict, series: str, number: int, channel: dict | None = None,
-          facts: dict | None = None) -> list[str]:
-    channel = channel or {}
+          facts: dict | None = None, knobs: dict | None = None) -> list[str]:
+    channel, knobs = channel or {}, knobs or {}
     problems = []
     try:
-        validate_script(script, series, number)
+        validate_script(script, series, number, playbook.LIMITS[knobs.get("length", "60")]["lines"])
     except ValidationError as exc:
         problems.append(f"script: {exc}")
         return problems
     if any(line.get("sig", line.get("huss", 0)) not in range(0, 7) for line in script["lines"]):
         problems.append("script: sig (signature sound) must be 0–6 per line")
     problems += channel_rules(script, shots, channel, facts)
+    problems += playbook.knob_problems(script, knobs, channel.get("channel", ""))
     if shots is None:  # the writer's turn: there are no shots yet
         return problems
     rows = shots.get("shots", [])
@@ -144,16 +147,16 @@ def check(script: dict, shots: dict, series: str, number: int, channel: dict | N
     return problems
 
 
-def check_timeline(tl: dict) -> list[str]:
+def check_timeline(tl: dict, seconds: tuple[int, int] = (50, 70)) -> list[str]:
     p = []
     if tl["lines"][0]["end"] > 3.2:
         p.append(f"title narration ends at {tl['lines'][0]['end']}s (must be ≤ 3.2 s): shorten line 1 or raise speed")
-    if not 50 <= tl["duration"] <= 70:
-        p.append(f"episode is {tl['duration']}s (must be 50–70 s)")
+    if not seconds[0] <= tl["duration"] <= seconds[1]:
+        p.append(f"episode is {tl['duration']}s (must be {seconds[0]}–{seconds[1]} s)")
     return p
 
 
-def qa_video(mp4: Path) -> dict:
+def qa_video(mp4: Path, seconds: tuple[int, int] = (50, 70)) -> dict:
     if not mp4.exists():
         return {"passed": False, "error": f"{mp4} missing"}
     info = json.loads(subprocess.run([FFPROBE, "-v", "error", "-show_streams", "-show_format", "-of", "json", str(mp4)],
@@ -171,7 +174,7 @@ def qa_video(mp4: Path) -> dict:
         lufs = float(m[-1]) if m else None
         tp = float(t[-1]) if t else None
     checks = {"size_1080x1920": (v["width"], v["height"]) == (1080, 1920), "fps_30": num / den == 30,
-              "duration_50_70": 50 <= dur <= 70, "has_audio": a is not None,
+              f"duration_{seconds[0]}_{seconds[1]}": seconds[0] <= dur <= seconds[1], "has_audio": a is not None,
               "loudness_-16_-12": lufs is not None and -16 <= lufs <= -12,
               "true_peak_le_-1": tp is not None and tp <= -1.0}
     return {"passed": all(checks.values()), "checks": checks, "duration": round(dur, 3), "lufs": lufs, "true_peak": tp}

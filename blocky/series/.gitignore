@@ -1,2 +1,5 @@
 out/
 APPROVED
+loop/*
+!loop/playbook.json
+!loop/mistakes.json

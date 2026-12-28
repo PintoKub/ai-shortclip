@@ -11,3 +11,14 @@ services:
       - ./plans:/app/plans
       - ./secrets:/app/secrets
       - ./blocky/series:/app/blocky/series   # blocky episodes + their renders (out/)
+  # the loop that runs one blocky channel: docker compose --profile autopilot up -d
+  autopilot:
+    profiles: ["autopilot"]
+    build: .
+    env_file: .env
+    command: ["python", "-u", "blocky/autopilot.py", "run", "${AUTOPILOT_CHANNEL:-scam-town}"]
+    init: true
+    restart: unless-stopped
+    volumes:
+      - ./secrets:/app/secrets
+      - ./blocky/series:/app/blocky/series

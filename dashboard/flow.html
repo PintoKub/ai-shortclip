@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autopilot · AI ShortClip</title>
+<link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/flow.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="cube"></span>Autopilot</div>
+  <select id="seriesSel" aria-label="ช่อง"></select>
+  <div class="grow"></div>
+  <span id="liveDot" class="live off">●</span>
+  <a class="ghost" href="/blocky">Blocky Studio</a>
+  <a class="ghost" href="/">แดชบอร์ดเดิม</a>
+</header>
+<main class="flow">
+  <section class="card control" id="control"></section>
+  <section class="card inbox hidden" id="inbox"></section>
+  <section class="card"><h2>วงจรของช่อง</h2><div class="scroll" id="graph" tabindex="0" role="group" aria-label="กราฟขั้นตอน"></div></section>
+  <section class="card" id="results"></section>
+  <div class="two">
+    <section class="card" id="tests"></section>
+    <section class="card" id="rules"></section>
+  </div>
+  <section class="card" id="log"></section>
+</main>
+<div id="tip" class="tip hidden" role="status"></div>
+<div id="toast" class="toast"></div>
+<script src="/flow.js"></script>
+</body>
+</html>

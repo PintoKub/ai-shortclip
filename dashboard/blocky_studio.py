@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SERIES = ROOT / "blocky" / "series"
+SERIES = Path(os.environ.get("SHORTCLIP_SERIES") or ROOT / "blocky" / "series")
 MAKE = ROOT / "blocky" / "make.py"
 SLUG = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 FILE_EXT = {".mp4", ".wav", ".png", ".jpg", ".json"}

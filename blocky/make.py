@@ -28,7 +28,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
-from pipeline import agents, audio, timeline, tts, validate  # noqa: E402
+from pipeline import agents, audio, playbook, timeline, tts, validate  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 
 STAGES = ["voice", "timeline", "look", "audio", "render", "qa", "snap", "cover"]
@@ -57,7 +57,7 @@ def problems_of(epdir: Path, script_only: bool = False) -> list[str]:
         return [f"{'script' if script is None else 'shots'}.json is missing or not valid JSON"]
     try:
         return validate.check(script, shots, epdir.parent.name, int(epdir.name.removeprefix("ep")), channel_cfg(epdir),
-                              agents.read_json(epdir / "facts.json"))
+                              agents.read_json(epdir / "facts.json"), playbook.episode_flow(epdir).get("knobs"))
     except (KeyError, TypeError, AttributeError) as exc:
         return [f"file has the wrong shape: {type(exc).__name__} {exc}"]
 
@@ -65,7 +65,8 @@ def problems_of(epdir: Path, script_only: bool = False) -> list[str]:
 def gate(epdir: Path, ev: Events | None = None) -> tuple[dict, dict]:
     script, shots = load(epdir / "script.json"), load(epdir / "shots.json")
     facts = load(epdir / "facts.json") if (epdir / "facts.json").exists() else None
-    problems = validate.check(script, shots, epdir.parent.name, int(epdir.name.removeprefix("ep")), channel_cfg(epdir), facts)
+    problems = validate.check(script, shots, epdir.parent.name, int(epdir.name.removeprefix("ep")), channel_cfg(epdir), facts,
+                              playbook.episode_flow(epdir).get("knobs"))
     if ev:
         ev.emit("gate", ok=not problems, problems=problems, lines=len(script["lines"]))
     if problems:
@@ -92,7 +93,7 @@ def stage_voice(epdir, script, cfg, ev):
 def stage_timeline(epdir, script, shots, wavs, cfg, ev):
     durs = {k: tts.duration(v) for k, v in wavs.items()}
     tl = timeline.build(script, shots, durs, cfg)
-    problems = validate.check_timeline(tl)
+    problems = validate.check_timeline(tl, playbook.limits(epdir)["seconds"])
     (epdir / "out/timeline.json").write_text(json.dumps(tl, ensure_ascii=False, indent=1))
     msg = (f"ยาว {tl['duration']:.1f} วิ · ชื่อเรื่องจบที่ {tl['lines'][0]['end']:.2f} วิ · "
            f"{tl['signature']['word']} {len(tl['huss'])} ครั้ง · ลูกบาส {len(tl['bounces'])} ครั้ง")
@@ -152,6 +153,8 @@ def stage_look(epdir, script, wavs, cfg, tl, ev, fix_rounds: int = 2):
         print(f"  look round {turn + 1}: {len(check_now)} shots, {len(faults)} faults")
         for f in faults:
             print(f"    {f['line']} {f['kind']} ({f['by']}): {f.get('detail', '')}")
+            if turn == 0 and f["kind"] != "word_split" and fix_rounds:  # the director's first try is what must improve
+                agents.note(epdir, "director", "look", f["kind"], f.get("detail", ""), f["line"])
         if not faults or turn == fix_rounds:
             break
         words = agents.learn_words(faults, script, HERE / "thai_words.txt")
@@ -208,7 +211,7 @@ def build(epdir: Path, only: str | None, force: bool):
                 node(ev, "video", epdir)
         if run("qa"):
             with ev.stage("qa", "qa", "ตรวจขนาด fps ความยาว ความดัง"):
-                qa = validate.qa_video(epdir / "out/draft.mp4")
+                qa = validate.qa_video(epdir / "out/draft.mp4", playbook.limits(epdir)["seconds"])
                 (epdir / "out/qa.json").write_text(json.dumps(qa, ensure_ascii=False, indent=1))
                 ev.emit("qa", **qa)
                 print(("✓" if qa["passed"] else "✗"), "QA", json.dumps(qa, ensure_ascii=False))
@@ -234,11 +237,13 @@ def work(ev, stage: str, skill: str, task: str, epdir: Path, purse, model, scrip
         bad = problems_of(epdir, script_only)
         if not bad:
             return
+        for b in bad[:6]:
+            agents.note(epdir, stage, "gate", b, b)
         task = "The gate still refuses the file. Fix exactly these problems:\n- " + "\n- ".join(bad)
     raise GateError(f"{stage}: gate still fails: " + "; ".join(bad[:3]))
 
 
-def cmd_new(series: str, ep: int, idea: str, model: str | None):
+def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = ""):
     sdir = HERE / "series" / series
     epdir = sdir / f"ep{ep}"
     epdir.mkdir(parents=True, exist_ok=True)
@@ -251,6 +256,7 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None):
         for turn in (1, 2):
             with ev.stage("writer", "writer", f"เขียนบท EP.{ep} รอบ {turn}"):
                 task = f"Series {series}, episode {ep}. Extra idea from the owner: {idea or '-'}\n" + (
+                    f"Revise the existing script.json. What must change: {revise}\nKeep everything else." if turn == 1 and revise else
                     "Write a new script.json." if turn == 1 else "Revise script.json with EPDIR/review.json.")
                 work(ev, "writer", "clip-writer", task, epdir, purse, model, True)
             with ev.stage("critic", "critic", f"วิจารณ์บท รอบ {turn}"):
@@ -261,6 +267,8 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None):
                 if not review or not review.get("scores"):
                     raise GateError("critic left no usable review.json")
                 fixes = review.get("fixes", [])
+                for f in fixes if turn == 1 else []:
+                    agents.note(epdir, "writer", "critic", f.get("kind", "other"), f.get("problem", ""), f.get("line", ""))
                 ev.say("critic", f"คะแนน {review['scores']} → {'ผ่าน' if agents.review_passes(review) else 'ให้แก้'}")
                 print("  critic", json.dumps(review["scores"]), "pass" if agents.review_passes(review) else "revise")
             if agents.review_passes(review):
@@ -281,12 +289,13 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None):
     print("next: read", epdir / "script.json", "then  python3 blocky/make.py approve", epdir)
 
 
-def cmd_direct(epdir: Path, model: str | None):
+def cmd_direct(epdir: Path, model: str | None, note: str = ""):
     ev, purse = Events(epdir), agents.Purse(channel_cfg(epdir).get("budget_usd", 2.0))
     ev.start("direct", ["director", "gate"])
     try:
         with ev.stage("director", "director", "แบ่งช็อต วางกล้องและตัวละคร"):
-            work(ev, "director", "clip-director", "Write a new shots.json for this script.", epdir, purse, model, False)
+            work(ev, "director", "clip-director", f"The owner watched the video and wants this changed in shots.json: {note}\n"
+                 "Change only what this needs." if note else "Write a new shots.json for this script.", epdir, purse, model, False)
         with ev.stage("gate", "gate", "ตรวจบทและช็อต"):
             gate(epdir, ev)
     except BaseException as exc:
@@ -314,22 +323,23 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
     n = sub.add_parser("new"); n.add_argument("--series", required=True); n.add_argument("--ep", type=int, required=True)
     n.add_argument("--idea", default=""); n.add_argument("--model")
+    n.add_argument("--revise", default="", help="keep the script, change only this")
     for name in ("check", "approve", "preview", "review", "direct"):
         q = sub.add_parser(name); q.add_argument("epdir", type=Path)
         if name == "check":
             q.add_argument("--script", action="store_true", help="script.json only")
         if name == "direct":
-            q.add_argument("--model")
+            q.add_argument("--model"); q.add_argument("--note", default="", help="what you want changed; other shots stay")
     b = sub.add_parser("build"); b.add_argument("epdir", type=Path)
     b.add_argument("--only", choices=STAGES); b.add_argument("--force", action="store_true")
     a = ap.parse_args()
     try:
         if a.cmd == "new":
-            cmd_new(a.series, a.ep, a.idea, a.model)
+            cmd_new(a.series, a.ep, a.idea, a.model, a.revise)
         elif a.cmd == "review":
             cmd_review(a.epdir.resolve())
         elif a.cmd == "direct":
-            cmd_direct(a.epdir.resolve(), a.model)
+            cmd_direct(a.epdir.resolve(), a.model, a.note)
         elif a.cmd == "check" and (a.script or os.environ.get("CLAUDECODE")):
             # an agent checking its own work: no run events, they would hide the run it is part of
             bad = problems_of(a.epdir.resolve(), a.script)

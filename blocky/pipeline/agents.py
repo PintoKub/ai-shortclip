@@ -14,13 +14,15 @@ from pathlib import Path
 
 from shortclip.external import load_models, process_env
 
+from . import playbook
+
 ROOT = Path(__file__).resolve().parents[2]
 SKILLS = ROOT / ".claude" / "skills"
 SCORES = ("hook", "clarity", "escalation", "funny", "twist", "originality", "language", "safety")
 GATE_CMD = "Bash(python3 blocky/make.py check:*)"
 WORK_TOOLS = f"Read,Write,Edit,Glob,Grep,{GATE_CMD}"
 EYES_TOOLS = "Read,Write"
-TOOL_TH = {"Read": "อ่าน", "Write": "เขียน", "Edit": "แก้", "Glob": "ค้นไฟล์", "Grep": "ค้นคำ"}
+TOOL_TH = {"Read": "อ่าน", "Write": "เขียน", "Edit": "แก้", "Glob": "ค้นไฟล์", "Grep": "ค้นคำ", "WebSearch": "ค้นเว็บ", "StructuredOutput": "ส่งคำตอบ"}
 
 
 class AgentError(RuntimeError):
@@ -47,23 +49,29 @@ def _describe(name: str, inp: dict) -> str:
         return f"{TOOL_TH[name]} {Path(inp.get('file_path', '')).name}"
     if name == "Bash":
         return "ตรวจงานด้วย gate"
-    return f"{TOOL_TH.get(name, name)} {inp.get('pattern', '')}".strip()
+    return f"{TOOL_TH.get(name, name)} {inp.get('pattern') or inp.get('query') or ''}".strip()
 
 
 def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools: str = WORK_TOOLS,
-        model: str | None = None, turns: int = 40) -> dict:
-    """→ {"cost", "turns", "reads": set of absolute paths the agent opened}. Raises AgentError."""
+        model: str | None = None, turns: int = 40, schema: dict | None = None) -> dict:
+    """→ {"cost", "turns", "reads": absolute paths it opened, "urls": addresses its searches returned,
+    "answer": the JSON object when `schema` is given}. Raises AgentError.
+
+    With a schema the agent gets no way to write files: it answers, and code decides what to do with it."""
     if purse.left() < 0.05:
         raise AgentError(f"งบเอเจนต์หมด (ใช้ ${purse.spent:.2f} จาก ${purse.cap:.2f})")
     models = load_models(ROOT)
     model = model or models.get(stage) or models["default"]
     rel = epdir.relative_to(ROOT)
-    prompt = f"{skill_text(skill)}\n\n# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n"
+    learned = playbook.prompt_for(stage, epdir)
+    prompt = f"{skill_text(skill)}\n\n{learned and '# Playbook of this channel' + chr(10) + learned + chr(10) * 2}# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n"
     cmd = ["claude", "-p", prompt, "--allowedTools", tools, "--model", model, "--max-turns", str(turns),
-           "--max-budget-usd", f"{purse.left():.2f}", "--output-format", "stream-json", "--verbose"]
+           "--max-budget-usd", f"{purse.left():.2f}", "--output-format", "stream-json", "--verbose", "--strict-mcp-config"]
+    if schema:
+        cmd += ["--json-schema", json.dumps(schema), "--tools", tools]
     log = epdir / "out/agent.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    t0, reads, result = time.time(), set(), None
+    t0, reads, urls, result = time.time(), set(), set(), None
     with log.open("a") as err:
         proc = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err,
                                 text=True, env=process_env(require_key=False))
@@ -81,6 +89,10 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
                         ev.emit("agent", stage=stage, tool=c["name"], msg=_describe(c["name"], inp))
                     elif c.get("type") == "text" and c.get("text", "").strip():
                         ev.emit("agent_say", stage=stage, msg=c["text"].strip()[:300])
+            elif m.get("type") == "user":  # tool results: remember which addresses a search really returned
+                for c in m.get("message", {}).get("content", []):
+                    if isinstance(c, dict) and c.get("type") == "tool_result" and "WebSearch" in tools:
+                        urls |= set(re.findall(r"https://[^\s\"\\<>)\]]+", json.dumps(c.get("content"), ensure_ascii=False)))
             elif m.get("type") == "result":
                 result = m
         proc.wait()
@@ -96,7 +108,19 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
     if not ok:
         why = (result or {}).get("subtype") or f"exit {proc.returncode}"
         raise AgentError(f"{stage} agent failed: {why} {str((result or {}).get('result') or '')[:300]} (see {log})")
-    return {"cost": cost, "turns": row["turns"], "reads": reads}
+    answer = result.get("structured_output")
+    if schema and not isinstance(answer, dict):
+        raise AgentError(f"{stage} agent gave no usable JSON answer")
+    return {"cost": cost, "turns": row["turns"], "reads": reads, "urls": urls, "answer": answer}
+
+
+def note(epdir: Path, agent: str, source: str, kind: str, detail: str = "", line: str = "") -> None:
+    """One mistake for the loop's memory (blocky/autopilot.py collects these)."""
+    p = Path(epdir) / "out/mistakes.jsonl"
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"t": round(time.time()), "agent": agent, "source": source, "kind": kind, "detail": detail, "line": line},
+                           ensure_ascii=False) + "\n")
 
 
 def read_json(p: Path):

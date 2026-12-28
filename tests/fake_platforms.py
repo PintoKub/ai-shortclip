@@ -62,6 +62,17 @@ def make_server(state: FakeState):
             state.calls.append(("GET", u.path, q))
             if u.path == "/yt_api/channels":
                 return self._send(200, {"items": [{"id": "UC123", "snippet": {"title": "ช่องทดสอบ"}}]})
+            if u.path == "/yt_analytics":
+                if getattr(state, "yt_no_scope", False):
+                    return self._send(403, {"error": {"message": "Request had insufficient authentication scopes."}})
+                if q.get("dimensions") == "elapsedVideoTimeRatio":
+                    return self._send(200, {"columnHeaders": [{"name": "elapsedVideoTimeRatio"}, {"name": "audienceWatchRatio"}],
+                                            "rows": [[i / 100, 1.2 - i / 100] for i in range(1, 101)]})
+                names = q["metrics"].split(",")
+                if "engagedViews" in names and getattr(state, "yt_no_engaged", False):
+                    return self._send(400, {"error": {"message": "Unknown identifier (engagedViews)"}})
+                return self._send(200, {"columnHeaders": [{"name": n} for n in names],
+                                        "rows": [] if getattr(state, "yt_empty", False) else [[500 + i for i in range(len(names))]]})
             if u.path == "/yt_api/videos":
                 return self._send(200, {"items": [{"id": q["id"], "status": {"privacyStatus": "private",
                                                                              "uploadStatus": "processed"}}]})
@@ -99,7 +110,7 @@ def make_server(state: FakeState):
                     return self._send(403, {"error": {"message": "forbidden", "errors": [{"reason": "forbidden"}]}})
                 return self._send(200, {"items": [{"default": {"url": "x"}}]})
             if u.path == "/yt_upload":
-                meta = json.loads(raw)
+                meta = state.yt_meta = json.loads(raw)
                 assert meta["status"]["privacyStatus"] in ("private", "unlisted", "public")
                 state.yt_size = int(self.headers["X-Upload-Content-Length"])
                 port = self.server.server_address[1]
