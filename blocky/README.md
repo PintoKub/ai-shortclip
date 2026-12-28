@@ -61,7 +61,23 @@ python3 blocky/autopilot.py reject scam-town 1 --target shots --note "หน้�
 | นักวิเคราะห์ (วงจร) | `clip-analyst` | ผล + ข้อผิดพลาด | ตอบ JSON เท่านั้น | ตั้งกฎได้เฉพาะเรื่องที่พลาดซ้ำจริง เลือกได้เฉพาะการทดลองที่โค้ดเสนอ |
 
 - งบรวมของเอเจนต์ต่อหนึ่งคำสั่ง ตั้งที่ `channel.json` → `budget_usd` (ค่าเริ่มต้น $2) ใช้จริงเท่าไรดู `out/agent_costs.jsonl`
-- โมเดลต่อเอเจนต์ตั้งที่ `config/models.json` (`writer`, `critic`, `director`, `look`)
+- โมเดลต่อเอเจนต์ตั้งที่หน้า `/flow` หัวข้อ "โมเดลของแต่ละเอเจนต์" หรือ `config/models.json`
+
+### ใช้โมเดลจากผู้ให้บริการอื่น (เช่น route.pintokub.org)
+
+ที่อยู่ของผู้ให้บริการอยู่ใน `config/providers.json` (ต้องรองรับ Anthropic Messages API) ส่วนคีย์ใส่ใน `.env` เป็น `ROUTE_API_KEY=...`
+
+```bash
+python3 -m shortclip.providers fetch route                                   # รายชื่อโมเดลที่มี
+python3 -m shortclip.providers add route:MODEL --price-in 0.3 --price-out 1.2  # ราคา $ ต่อล้านโทเคน
+python3 -m shortclip.providers test route:MODEL                              # ทดสอบจริง: ไทย+JSON, ไฟล์, ภาพ, ค้นเว็บ
+python3 -m shortclip.providers use packager route:MODEL                      # เลือกให้เอเจนต์ (กลับ: use packager sonnet)
+```
+
+- เลือกได้เฉพาะงานที่โมเดลผ่านการทดสอบ ไม่มีคีย์ = หยุดพร้อมบอกเหตุผล ไม่แอบสลับกลับไปใช้ Claude
+- ล็อกอินและคีย์ของ Claude ไม่ถูกส่งไปให้ผู้ให้บริการอื่น แต่บท ข้อมูล และภาพของตอนนั้นถูกส่งไปตามปกติ
+- ไม่ใส่ราคา = ค่าใช้จ่ายเป็นแค่ค่าประมาณ ไม่รู้ราคาโทเคนที่แคชไว้ = คิดเต็มราคา (ตัวเลขจึงสูงกว่าจริงได้)
+- ทดสอบผ่านแปลว่า "ทำงานได้" ไม่ใช่ "เขียนตลก": ลอง DeepSeek V4.1 Flash เขียน EP.2 หนึ่งครั้ง นักวิจารณ์ Claude ให้มุกตลก 4 หักมุม 4 ส่วนงานตั้งชื่อคลิปทำได้ใกล้เคียงกันที่ราคาราว 1 ใน 7
 - `"visual_qa": true` ใน `channel.json` เปิดขั้น look ใน `build` ช่องที่ไม่เปิดใช้ `make.py review EPDIR` ดูอย่างเดียวได้
 - คำที่ซับตัดผิด Visual QA จะเติมลง `thai_words.txt` ให้เอง
 - **กฎเฉพาะช่อง** ใน `channel.json` → `gates`: `facts` (ต้องมีแหล่งอ้างอิง), `hidden_prop` (ซ่อนของหนึ่งชิ้นก่อนเฉลย), `flag_card` (ป้ายเตือนหนึ่งใบ)

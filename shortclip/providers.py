@@ -170,7 +170,7 @@ def fetch(name: str, root=ROOT, http=None) -> list[str]:
 def _claude(model: str, prompt: str, tools: str, cwd: Path, schema: dict | None, root) -> dict:
     from .external import process_env
     mid, env = launch(model, process_env(require_key=False), root)
-    cmd = ["claude", "-p", prompt, "--model", mid, "--tools", tools, "--allowedTools", tools, "--max-turns", "8",
+    cmd = ["claude", "-p", prompt, "--model", mid, "--tools", tools, "--allowedTools", tools, "--max-turns", "12",
            "--output-format", "stream-json", "--verbose", "--strict-mcp-config"] + (["--json-schema", json.dumps(schema)] if schema else [])
     p = subprocess.run(cmd, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=150)
     rows = [json.loads(x) for x in p.stdout.splitlines() if x.startswith("{")]
@@ -199,10 +199,11 @@ def test(model: str, root=ROOT, run=_claude, record: bool = True) -> dict:
 
     def files(d):
         (d / "note.txt").write_text(f"The word is {word}\n")
-        r = run(model, "Read note.txt in this folder, then create answer.json there containing {\"word\": \"<the word>\", \"lines\": [1, 2, 3]}. Reply done.",
+        r = run(model, "Read note.txt in this folder. Then create the file answer.json in the same folder with exactly two keys: word (the word from the note) "
+                "and approved (the boolean true). Reply done.",
                 "Read,Write", d, None, root)
         try:
-            ok = json.loads((d / "answer.json").read_text()) == {"word": word, "lines": [1, 2, 3]}
+            ok = json.loads((d / "answer.json").read_text()) == {"word": word, "approved": True}
         except (OSError, ValueError):
             ok = False
         return ok, "" if ok else "ไม่ได้เขียนไฟล์ตามที่สั่ง", r["cost"]
@@ -222,10 +223,14 @@ def test(model: str, root=ROOT, run=_claude, record: bool = True) -> dict:
         ok = got.startswith("https://") and got in r["seen"]
         return ok, "" if ok else "ค้นเว็บผ่านผู้ให้บริการนี้ไม่ได้", r["cost"]
 
-    t0, can, why, cost = time.time(), {}, {}, 0.0
+    def search_twice(d):  # some routes search only now and then; the fact researcher needs it every time
+        a, b = search(d), search(d)
+        return a[0] and b[0], a[1] or b[1], a[2] + b[2]
+
+    t0, can, why, cost, broken = time.time(), {}, {}, 0.0, []
     with tempfile.TemporaryDirectory() as tmp, concurrent.futures.ThreadPoolExecutor(4) as pool:
         jobs = {}
-        for name, fn in (("thai", thai), ("files", files), ("image", image), ("search", search)):
+        for name, fn in (("thai", thai), ("files", files), ("image", image), ("search", search_twice)):
             d = Path(tmp) / name
             d.mkdir()
             jobs[name] = pool.submit(fn, d)
@@ -234,7 +239,10 @@ def test(model: str, root=ROOT, run=_claude, record: bool = True) -> dict:
                 can[name], why[name], c = j.result()
                 cost += c
             except (ProviderError, subprocess.SubprocessError, OSError, ValueError) as exc:
+                broken.append(name)
                 can[name], why[name] = False, ("หมดเวลา 150 วินาที" if isinstance(exc, subprocess.TimeoutExpired) else str(exc)[-240:])
+    if len(broken) == len(can):  # nothing got through: the route is down or cooling off, which says nothing about the model
+        raise ProviderError("ทดสอบไม่ได้ ผู้ให้บริการไม่ตอบ ลองใหม่ภายหลัง: " + next(iter(why.values())))
     out = {"can": can, "why": why, "cost_usd": round(cost, 4), "secs": round(time.time() - t0), "at": time.strftime("%Y-%m-%d")}
     if record:
         add(model, root=root)

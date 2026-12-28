@@ -4,6 +4,29 @@
   "label": "route.pintokub.org",
   "base_url": "https://route.pintokub.org",
   "key_env": "ROUTE_API_KEY",
-  "models": []
+  "models": [
+   {
+    "id": "bpm/deepseek-v4-1-flash-261017",
+    "tested": {
+     "can": {
+      "thai": true,
+      "files": true,
+      "image": true,
+      "search": false
+     },
+     "why": {
+      "thai": "โจรปลอมตัวเป็นพนักงานส่งพัสดุมาเคาะประตูบ้าน แต่พอเจ้าของบ้านเปิดกล่องกลับเจอแค่ไข่ตุ๋นร้อนๆ หนึ่งถ้วย เพราะลืมเอากล่องพัสดุจริงมา",
+      "files": "",
+      "image": "",
+      "search": "ค้นเว็บผ่านผู้ให้บริการนี้ไม่ได้"
+     },
+     "cost_usd": 0.0152,
+     "secs": 54,
+     "at": "2026-12-28"
+    },
+    "price_in": 0.3,
+    "price_out": 1.2
+   }
+  ]
  }
 }

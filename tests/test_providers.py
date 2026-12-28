@@ -82,6 +82,14 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(r["can"], {"thai": True, "files": False, "image": False, "search": False})
         self.assertEqual(providers.missing_for("look", M, self.root), ["files", "image"])
 
+    def test_an_outage_is_not_recorded_as_a_weak_model(self):
+        self.tested(thai=True)
+        def down(*a):
+            raise providers.ProviderError("HTTP 404 cooling off")
+        with self.assertRaisesRegex(providers.ProviderError, "cooling off"):
+            providers.test(M, self.root, run=down)
+        self.assertEqual(providers.missing_for("packager", M, self.root), [])
+
     def test_an_expensive_run_is_stopped_by_our_own_count(self):
         fake = self.root / "bin/claude"
         fake.parent.mkdir()

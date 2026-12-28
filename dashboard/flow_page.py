@@ -92,7 +92,7 @@ def models_act(body: dict, root: Path = ROOT) -> dict:
     what, model = str(body.get("do", "")), str(body.get("model", ""))[:160]
     try:
         if what == "fetch":
-            return {"ok": True, "ids": providers.fetch(str(body.get("provider", "")), root)[:500]}
+            return {"ok": True, "ids": providers.fetch(str(body.get("provider", "")), root)[:5000]}
         if what == "add":
             providers.add(model, body.get("price_in"), body.get("price_out"), root)
         elif what == "test":
