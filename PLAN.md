@@ -194,7 +194,7 @@ Third-party skills needed: **none**. HyperFrames is needed only for the frozen 2
 1. [Biz Today Station — AOC 1441 figures](https://biztodaystation.co.th/40291/)
 2. [Positioning — YouTube Thailand 2026 insight](https://positioningmag.com/digital/115962)
 3. [YouTube — Partner Program updates](https://support.google.com/youtube/blog/451804019/updates-to-the-youtube-partner-program-new-earning-opportunities-changes-to-eligibility)
-4. [Shopify](https://www.shopify.com/ae/blog/youtube-shorts-monetization) and [NoGood](https://nogood.io/blog/youtube-shorts-monetization/) — Shorts pay estimates
+4. Range from a search summary of several 2026 guides (including [Shopify](https://www.shopify.com/ae/blog/youtube-shorts-monetization) and [NoGood](https://nogood.io/blog/youtube-shorts-monetization/)); not traced to a single page
 5. [YouTube Help — channel monetization policies](https://support.google.com/youtube/answer/1311392?hl=en)
 6. [YouTube Help — disclosing GenAI content](https://support.google.com/youtube/answer/14328491?hl=en)
 7. [YouTube Data API — revision history](https://developers.google.com/youtube/data/revision_history)
