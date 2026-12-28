@@ -1,0 +1,97 @@
+[
+ {
+  "key": "director:face_covered",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 4
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l07",
+    "detail": "2/5 face points of ch1 are behind avatar ch2"
+   },
+   {
+    "ep": 1,
+    "line": "l01",
+    "detail": "The raised hand and phone hide part of Tom's eye on the right of the screen."
+   },
+   {
+    "ep": 1,
+    "line": "l11",
+    "detail": "The parcel is held up to the courier's face and hides the mouth while the courier speaks."
+   },
+   {
+    "ep": 1,
+    "line": "l12",
+    "detail": "Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely."
+   }
+  ]
+ },
+ {
+  "key": "director:label_on_phone",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l09",
+    "detail": "label covers the phone screen"
+   }
+  ]
+ },
+ {
+  "key": "director:label_on_face",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l20",
+    "detail": "on-screen label covers 33% of ch2's face"
+   }
+  ]
+ },
+ {
+  "key": "director:text_unreadable",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 2
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l09",
+    "detail": "The countdown box sits on top of the series tag at the top left and cuts it off."
+   },
+   {
+    "ep": 1,
+    "line": "l17",
+    "detail": "The police station sign runs off both sides of the frame and the top card covers its upper part."
+   }
+  ]
+ },
+ {
+  "key": "director:text_collision",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l19",
+    "detail": "The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss."
+   }
+  ]
+ }
+]

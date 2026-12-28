@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "knobs": {
+  "opening": "title",
+  "hook_type": "free",
+  "length": "60",
+  "twist_at": "late",
+  "spoken_lines": "some",
+  "title_style": "free",
+  "publish_hour": "19"
+ },
+ "rules": [],
+ "experiment": null,
+ "tested": [],
+ "history": []
+}
