@@ -12,6 +12,7 @@ import subprocess
 import time
 from pathlib import Path
 
+from shortclip import providers
 from shortclip.external import load_models, process_env
 
 from . import playbook
@@ -65,22 +66,32 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
     rel = epdir.relative_to(ROOT)
     learned = playbook.prompt_for(stage, epdir)
     prompt = f"{skill_text(skill)}\n\n{learned and '# Playbook of this channel' + chr(10) + learned + chr(10) * 2}# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n"
-    cmd = ["claude", "-p", prompt, "--allowedTools", tools, "--model", model, "--max-turns", str(turns),
-           "--max-budget-usd", f"{purse.left():.2f}", "--output-format", "stream-json", "--verbose", "--strict-mcp-config"]
+    try:
+        name, env = providers.launch(model, process_env(require_key=False))
+    except providers.ProviderError as exc:
+        raise AgentError(str(exc)) from exc
+    cmd = ["claude", "-p", prompt, "--allowedTools", tools, "--model", name, "--max-turns", str(turns),
+           "--output-format", "stream-json", "--verbose", "--strict-mcp-config"]
+    priced = (providers.spec_of(model) or {}).get("price_in") is not None
+    if not priced:  # Claude Code can stop itself only where its own price list is right; otherwise we count below
+        cmd += ["--max-budget-usd", f"{purse.left():.2f}"]
     if schema:
         cmd += ["--json-schema", json.dumps(schema), "--tools", tools]
     log = epdir / "out/agent.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    t0, reads, urls, result = time.time(), set(), set(), None
+    t0, reads, urls, result, seen = time.time(), set(), set(), None, {}
     with log.open("a") as err:
         proc = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=err,
-                                text=True, env=process_env(require_key=False))
+                                text=True, env=env)
         for raw in proc.stdout:  # one JSON event per line, shown live on the Studio page
             try:
                 m = json.loads(raw)
             except ValueError:
                 continue
             if m.get("type") == "assistant":
+                seen[m.get("message", {}).get("id")] = {"usage": m.get("message", {}).get("usage") or {}}
+                if priced and sum(providers.cost_of(model, u)[0] for u in seen.values()) > purse.left():
+                    proc.terminate()
                 for c in m.get("message", {}).get("content", []):
                     if c.get("type") == "tool_use":
                         inp = c.get("input") or {}
@@ -96,11 +107,15 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
             elif m.get("type") == "result":
                 result = m
         proc.wait()
-    cost = float((result or {}).get("total_cost_usd") or 0)
+    if priced and not result:  # stopped by us: charge what we saw
+        cost, exact = sum(providers.cost_of(model, u)[0] for u in seen.values()), True
+    else:
+        cost, exact = providers.cost_of(model, result)
     purse.spent += cost
     ok = bool(result) and not result.get("is_error") and proc.returncode == 0
     row = {"t": round(t0), "stage": stage, "skill": skill, "model": model, "cost_usd": round(cost, 4),
-           "turns": (result or {}).get("num_turns"), "secs": round(time.time() - t0), "ok": ok}
+           "turns": (result or {}).get("num_turns"), "secs": round(time.time() - t0), "ok": ok,
+           **({} if exact else {"estimate": True})}
     with (epdir / "out/agent_costs.jsonl").open("a") as f:
         f.write(json.dumps(row) + "\n")
     ev.emit("agent_done", stage=stage, cost_usd=cost, turns=row["turns"], ok=ok)

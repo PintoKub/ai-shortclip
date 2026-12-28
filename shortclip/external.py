@@ -13,6 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import providers
+
 HOME = Path.home()
 ROOT = Path(__file__).resolve().parent.parent
 FFMPEG = os.environ.get("FFMPEG") or shutil.which("ffmpeg") or "ffmpeg"
@@ -24,7 +26,10 @@ class StepError(RuntimeError):
 
 
 def load_models(root=ROOT) -> dict:
-    return json.loads((Path(root) / "config/models.json").read_text())
+    """Roles, their models, and every model that can be picked (Claude + config/providers.json)."""
+    models = json.loads((Path(root) / "config/models.json").read_text())
+    models["choices"] = [*models.get("choices", []), *providers.choices(root)]
+    return models
 
 
 def model_choices(models: dict) -> set[str]:
@@ -35,12 +40,15 @@ def set_models(root, changes: dict) -> dict:
     """Update role→model in config/models.json; only curated, tested ids are accepted."""
     path = Path(root) / "config/models.json"
     models = json.loads(path.read_text())
-    ok, roles = model_choices(models), set(models.get("roles", {}))
+    ok, roles = model_choices(load_models(root)), set(models.get("roles", {}))
     for role, model in changes.items():
         if role not in roles:
             raise ValueError(f"unknown role {role!r} (roles: {', '.join(sorted(roles))})")
         if model not in ok:
             raise ValueError(f"model {model!r} is not in choices: {', '.join(sorted(ok))}")
+        lacks = providers.missing_for(role, model, root) if model != models.get(role) else []
+        if lacks:
+            raise ValueError(f"{model} ยังไม่ผ่านการทดสอบที่ {role} ต้องใช้: {', '.join(providers.ABILITY_TH[a] for a in lacks)}")
         models[role] = model
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(models, ensure_ascii=False, indent=1))
@@ -139,10 +147,14 @@ def claude_json(prompt: str, *, model: str, cwd: Path, log_path: Path, max_turns
     for attempt in range(3):
         # prompt may be a callable: a retry after a mid-run 429 can then tell Claude what is already on disk
         text = prompt() if callable(prompt) else prompt
-        cmd = ["claude", "-p", text, "--model", model, "--allowedTools", tools,
+        try:
+            name, env = providers.launch(model, process_env(require_key=not providers.split(model)))
+        except providers.ProviderError as exc:
+            raise StepError(str(exc)) from exc
+        cmd = ["claude", "-p", text, "--model", name, "--allowedTools", tools,
                "--max-turns", str(max_turns), "--output-format", "json"]
         try:
-            run_process(cmd, cwd=cwd, log_path=log_path, timeout=timeout, env=process_env(require_key=True))
+            run_process(cmd, cwd=cwd, log_path=log_path, timeout=timeout, env=env)
             break
         except StepError:
             wait = rate_limit_wait(log_path)
@@ -160,6 +172,7 @@ def claude_json(prompt: str, *, model: str, cwd: Path, log_path: Path, max_turns
     data = parse_claude_log(log_path)
     if data.get("subtype") != "success":
         raise StepError(f"Claude subtype={data.get('subtype')}: {str(data.get('result'))[-500:]}")
+    data["total_cost_usd"] = providers.cost_of(model, data)[0]
     return data
 
 

@@ -41,6 +41,7 @@ projects/**/thumbs/
 projects/
 plans/
 db/claude-logs/
+db/claude-provider/
 db/shortclip.db
 .dashboard_pass
 !examples/**/*.wav

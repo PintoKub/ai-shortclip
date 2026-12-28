@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "blocky"))
 
 import autopilot  # noqa: E402
 from pipeline import learn, playbook, youtube  # noqa: E402
+from shortclip import external, providers  # noqa: E402
 
 COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule")
 
@@ -75,6 +76,38 @@ def state(slug: str) -> dict:
             "need": {"baseline": learn.BASELINE, "test": learn.TEST, "min_views": learn.MIN_VIEWS},
             "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("title") or ""},
             "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]}
+
+
+ROLES = ("research", "writer", "critic", "director", "look", "packager", "analyst")  # the agents of this loop
+
+
+def models(root: Path = ROOT) -> dict:
+    m = external.load_models(root)
+    return {"providers": providers.status(root), "choices": m["choices"], "ability": providers.ABILITY_TH,
+            "roles": [{"role": r, "label": m["roles"].get(r, r), "model": m.get(r) or m["default"], "needs": providers.NEEDS[r],
+                       "missing": {c["id"]: providers.missing_for(r, c["id"], root) for c in m["choices"] if ":" in c["id"]}} for r in ROLES]}
+
+
+def models_act(body: dict, root: Path = ROOT) -> dict:
+    what, model = str(body.get("do", "")), str(body.get("model", ""))[:160]
+    try:
+        if what == "fetch":
+            return {"ok": True, "ids": providers.fetch(str(body.get("provider", "")), root)[:500]}
+        if what == "add":
+            providers.add(model, body.get("price_in"), body.get("price_out"), root)
+        elif what == "test":
+            return {"ok": True, "result": providers.test(model, root)}
+        elif what == "use":
+            if body.get("role") not in ROLES:
+                raise ValueError("unknown agent")
+            external.set_models(root, {body["role"]: model})
+        else:
+            raise bs.StudioError("not found")
+    except ValueError as exc:
+        raise bs.StudioError(str(exc)) from exc
+    except OSError as exc:  # requests' errors are OSErrors: provider not reachable
+        raise bs.StudioError(f"ติดต่อผู้ให้บริการไม่ได้: {type(exc).__name__}") from exc
+    return {"ok": True, "msg": "บันทึกแล้ว"}
 
 
 def act(slug: str, what: str, body: dict) -> dict:

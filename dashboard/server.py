@@ -116,7 +116,7 @@ def launch(args: list[str], label: str) -> str:
              f"exec \"{sys.executable}\" -u orchestrator.py \"$@\" >> {log} 2>&1")
     passthru = [f"--setenv={k}={os.environ[k]}" for k in (
         "SHORTCLIP_PUBLISH_FAKE", "SHORTCLIP_SECRETS", "SHORTCLIP_PUBLISH_CONFIG", "SHORTCLIP_PLANS", "PATH",
-        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "CHROME", "FFMPEG", "FFPROBE", "HOME")
+        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL", "ROUTE_API_KEY", "CHROME", "FFMPEG", "FFPROBE", "HOME")
         if os.environ.get(k)]
     if os.environ.get("SHORTCLIP_DASH_DRYRUN") or os.environ.get("SHORTCLIP_DASH_NOLAUNCH"):
         return unit + " (dry-run)"
@@ -422,6 +422,8 @@ class Handler(BaseHTTPRequestHandler):
             if match:
                 from dashboard import flow_page
                 try:
+                    if match.group(1) == "models":
+                        return self.json_response(flow_page.models_act(body))
                     return self.json_response(flow_page.act(str(body.get("s", "")), match.group(1), body))
                 except flow_page.bs.StudioError as exc:
                     return self.json_response({"error": str(exc)}, 400)
@@ -832,6 +834,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.file_response(BLOCKY_HTML)
             if path == "/flow":
                 return self.file_response(FLOW_HTML)
+            if path == "/api/flow/models":
+                from dashboard import flow_page
+                return self.json_response(flow_page.models())
             if path == "/api/flow/state":
                 from dashboard import flow_page
                 try:

@@ -55,4 +55,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin:
 .verdict { font-weight: 600; font-size: 12px; padding: 1px 9px; border-radius: 99px; background: var(--line); margin-right: 6px; white-space: nowrap; }
 .verdict.adopted { background: var(--green); color: #032; } .verdict.running { background: var(--lime); color: #000; }
 .x { float: right; background: none; border: 0; color: var(--muted); cursor: pointer; font: inherit; font-size: 12px; text-decoration: underline; }
+#models select { max-width: 330px; width: 100%; } #models td { vertical-align: middle; }
+.can { display: inline-block; margin-right: 10px; white-space: nowrap; } .can.no { color: var(--muted); }
+.addrow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; align-items: center; } .addrow input { max-width: 300px; } .addrow input[type=number] { width: 130px; }
 #log .item { padding: 5px 0; } #log time { color: var(--muted); font-size: 12px; margin-right: 8px; }

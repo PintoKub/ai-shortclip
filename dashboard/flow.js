@@ -145,6 +145,31 @@ function rules() {
 const log = () => `<h2>บันทึก</h2>${D.events.slice(0, 12).map(ev).join("") || `<p class="muted">ยังไม่มีอะไรเกิดขึ้น</p>`}<details><summary>ก่อนหน้านี้</summary>${D.events.slice(12).map(ev).join("")}</details>`;
 const ev = (e) => `<div class="item"><time>${when(e.t)}</time>${{ error: "⚠ ", warn: "⚠ ", learn: "🎓 ", ask: "✋ ", owner: "👤 " }[e.level] || ""}${esc(e.msg)}</div>`;
 
+// ---------------------------------------------------------------- models
+const AGENT = { research: "🔎 นักค้นข้อมูล", writer: "🧠 นักเขียน", critic: "🧐 นักวิจารณ์", director: "🎬 ผู้กำกับ", look: "👁 Visual QA", packager: "🏷 คนตั้งชื่อ", analyst: "🎓 นักวิเคราะห์" };
+let M = null, ids = [];
+function models() {
+  const row = (r) => `<tr><td>${AGENT[r.role]}</td><td><select data-role="${r.role}" aria-label="โมเดลของ ${AGENT[r.role]}">${M.choices.map((c) => {
+    const lack = r.missing[c.id] || [];
+    return `<option value="${esc(c.id)}"${c.id === r.model ? " selected" : ""}${lack.length && c.id !== r.model ? " disabled" : ""}>${esc(c.id.includes(":") ? c.id : c.label)}${lack.length ? ` — ขาด ${lack.map((a) => M.ability[a]).join(", ")}` : ""}</option>`; }).join("")}</select></td><td class="muted">${r.needs.map((a) => M.ability[a]).join(" · ")}</td></tr>`;
+  const card = (p) => `<h3>${esc(p.label)}</h3><p class="muted">${p.key ? "พบคีย์แล้ว" : `ยังไม่มีคีย์: ใส่ ${esc(p.key_env)}=... ในไฟล์ .env แล้วเปิดแดชบอร์ดใหม่`}</p>
+    ${p.models.map((m) => { const t = m.tested, id = p.name + ":" + m.id; return `<div class="item"><button class="btn" style="float:right" data-model="test" data-id="${esc(id)}">${t ? "ทดสอบใหม่" : "ทดสอบ"}</button><b>${esc(m.id)}</b> <span class="muted" style="display:inline">${m.price_in == null ? "ยังไม่ใส่ราคา ค่าใช้จ่ายเป็นแค่ค่าประมาณ" : `$${m.price_in} / $${m.price_out} ต่อล้านโทเคน`}</span><br>
+      ${t ? Object.entries(t.can).map(([k, ok]) => `<span class="can${ok ? "" : " no"}" title="${esc(t.why[k])}">${ok ? "✓" : "✗"} ${M.ability[k]}</span>`).join("") + `<span class="muted">${esc(t.at)} · ${t.secs} วิ${t.why.thai ? ` · "${esc(t.why.thai)}"` : ""}</span>` : `<span class="muted">ยังไม่ทดสอบ จึงยังเลือกให้เอเจนต์ใช้ไม่ได้</span>`}</div>`; }).join("")}
+    <div class="addrow" data-provider="${esc(p.name)}"><input list="ids" placeholder="ชื่อโมเดล" aria-label="ชื่อโมเดล"><datalist id="ids">${ids.map((i) => `<option value="${esc(i)}">`).join("")}</datalist>
+      <input type="number" step="0.01" min="0" placeholder="$ เข้า/ล้าน" aria-label="ราคาขาเข้า"><input type="number" step="0.01" min="0" placeholder="$ ออก/ล้าน" aria-label="ราคาขาออก">
+      <button class="btn" data-model="add">เพิ่มโมเดล</button><button class="btn" data-model="fetch">ดึงรายชื่อโมเดล</button></div>`;
+  return `<h2>โมเดลของแต่ละเอเจนต์</h2><p class="muted">โมเดลจากผู้ให้บริการอื่นต้องผ่านการทดสอบก่อน จึงเลือกให้งานที่ทำได้จริงเท่านั้น ใช้กับทุกช่อง</p>
+    <div class="scroll"><table><tr><th>เอเจนต์</th><th>โมเดล</th><th>ต้องทำได้</th></tr>${M.roles.map(row).join("")}</table></div>${M.providers.map(card).join("")}`;
+}
+async function loadModels() { M = await call("/api/flow/models"); delete last.models; put("models", models()); }
+async function modelAct(b) {
+  const box = b.closest(".addrow"), provider = box?.dataset.provider, f = box ? [...box.querySelectorAll("input")] : [], text = b.textContent;
+  const body = { do: b.dataset.model, provider, model: b.dataset.id || `${provider}:${f[0]?.value.trim()}`, price_in: f[1]?.value, price_out: f[2]?.value };
+  b.disabled = true; b.textContent = "กำลังทำ…";
+  try { const r = await call("/api/flow/models", body); if (r.ids) ids = r.ids; document.activeElement?.blur?.(); await loadModels(); toast(r.ids ? `พบ ${r.ids.length} โมเดล พิมพ์ในช่องเพื่อเลือก` : r.result ? "ทดสอบเสร็จ" : r.msg); }
+  catch (e) { toast(e.message, true); b.disabled = false; b.textContent = text; }
+}
+
 // ---------------------------------------------------------------- wiring
 function put(id, html) { // repaint only what changed, never under the owner's hands (video playing, note being typed)
   const el = $("#" + id);
@@ -158,6 +183,7 @@ async function refresh() { try { D = await call("/api/flow/state?s=" + encodeURI
 async function send(act, body = {}) { try { const r = await call("/api/flow/" + act, { s: slug, ...body }); toast(r.msg || "ได้แล้ว"); last = {}; document.activeElement?.blur?.(); document.querySelectorAll("#inbox textarea").forEach((t) => (t.value = "")); await refresh(); } catch (e) { toast(e.message, true); } }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b || !D) return;
+  if (b.dataset.model) return modelAct(b);
   if (b.dataset.rule) return confirm("ลบกฎนี้?") && send("drop_rule", { rule: b.dataset.rule });
   if (b.dataset.start) return confirm(`เริ่มวงจร? แต่ละตอนใช้เงิน Claude ประมาณ $2 และหยุดเองเมื่อครบ $${D.config.month_usd} ใน 30 วัน`) && (D.running ? send("resume") : send("start"));
   const act = b.dataset.act, box = b.closest(".ask"); if (!act) return;
@@ -168,6 +194,7 @@ document.addEventListener("click", (ev) => {
   send(act, ep ? { ep } : {});
 });
 document.addEventListener("change", (e) => {
+  if (e.target.dataset.role) call("/api/flow/models", { do: "use", role: e.target.dataset.role, model: e.target.value }).then((r) => toast(r.msg)).catch((x) => toast(x.message, true)).finally(() => { e.target.blur(); loadModels(); });
   if (e.target.id === "mode") {
     if (e.target.value === "none" && !confirm("คลิปจะขึ้น YouTube โดยไม่ผ่านตาคุณ (อัปแบบส่วนตัวก่อนเวลาอย่างน้อย 12 ชั่วโมง) ใช่ไหม?")) { e.target.value = D.config.mode; return; }
     send("mode", { mode: e.target.value });
@@ -198,6 +225,6 @@ document.addEventListener("click", (e) => { const h = e.target.closest?.('[data-
     const list = await call("/api/blocky/series"), want = new URLSearchParams(location.hash.slice(1)).get("s");
     slug = list.find((s) => s.slug === want)?.slug || list.find((s) => s.slug === "scam-town")?.slug || list[0]?.slug;
     $("#seriesSel").innerHTML = list.map((s) => `<option value="${esc(s.slug)}"${s.slug === slug ? " selected" : ""}>${esc(s.title)}</option>`).join("");
-    await refresh(); setInterval(() => document.hidden || refresh(), 4000);
+    await refresh(); await loadModels(); setInterval(() => document.hidden || refresh(), 4000);
   } catch (e) { toast(e.message, true); }
 })();

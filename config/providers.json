@@ -1,0 +1,9 @@
+{
+ "note": "Other model providers. A model is written provider:model (route:deepseek-v4.1-flash) in config/models.json. The key is read from the environment variable in key_env, never stored here. Prices are USD per million tokens; without them spending is only an estimate. `tested` is filled by: python3 -m shortclip.providers test route:MODEL",
+ "route": {
+  "label": "route.pintokub.org",
+  "base_url": "https://route.pintokub.org",
+  "key_env": "ROUTE_API_KEY",
+  "models": []
+ }
+}
