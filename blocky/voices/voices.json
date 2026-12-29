@@ -1,0 +1,55 @@
+{
+ "note": "Reference takes for the local narrator. Each voice was invented by VoxCPM2 from its `design` text, not copied from a person. `text` is exactly what the .wav says.",
+ "model": "openbmb/VoxCPM2",
+ "licence": "Apache-2.0 (code and weights), free for commercial use: https://huggingface.co/openbmb/VoxCPM2",
+ "voices": {
+  "ton": {
+   "name": "ต้น",
+   "th": "ชายหนุ่ม เล่าเรื่องสนุก",
+   "design": "A young Thai man in his twenties, bright energetic storyteller, clear and lively, fast pace",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "fah": {
+   "name": "ฟ้า",
+   "th": "หญิงสาว สดใส เป็นกันเอง",
+   "design": "A young Thai woman in her twenties, friendly cheerful storyteller, clear and warm, lively pace",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "khem": {
+   "name": "เข้ม",
+   "th": "ชายเสียงต่ำมาก ตัวร้าย",
+   "design": "A big man with an extremely deep bass voice, very low pitch, slow, smooth and sinister like a cartoon villain",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "juk": {
+   "name": "จุก",
+   "th": "คุณยาย อบอุ่น ขำ ๆ",
+   "design": "An elderly Thai woman, warm slightly raspy grandmother voice, amused",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "tun": {
+   "name": "ตุ๋น",
+   "th": "เด็กชาย เสียงแหลม ตลก",
+   "design": "A little boy, very high-pitched childish voice, silly and excited, fast pace",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "kaew": {
+   "name": "แก้ว",
+   "th": "ชายวัยกลางคน หนักแน่น ตำรวจ",
+   "design": "A Thai man in his forties, firm authoritative police officer, steady low voice",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "mint": {
+   "name": "มิ้นท์",
+   "th": "หญิง ผู้ประกาศข่าว",
+   "design": "A young woman, female news anchor, clear medium-high voice, confident and crisp",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  },
+  "lung": {
+   "name": "ลุง",
+   "th": "ชายสูงวัย ใจดี เสียงแหบ",
+   "design": "An elderly Thai man, slow gentle husky grandfather voice",
+   "text": "สวัสดี วันนี้มีเรื่องจะเล่าให้ฟัง เมื่อเช้ามีคนแปลกหน้ามาเคาะประตูบ้าน เขายิ้มกว้างมาก แล้วบอกว่ามีพัสดุมาส่ง"
+  }
+ }
+}

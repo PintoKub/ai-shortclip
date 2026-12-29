@@ -2,6 +2,7 @@
 *.mp4
 *.wav
 !assets/sfx/*.wav
+!blocky/voices/*.wav
 *.mp3
 *.m4a
 check/
@@ -42,6 +43,7 @@ projects/
 plans/
 db/claude-logs/
 db/claude-provider/
+db/voice-model/
 db/shortclip.db
 .dashboard_pass
 !examples/**/*.wav

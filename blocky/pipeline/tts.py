@@ -6,6 +6,7 @@ Engines
                switch to a licensed engine before monetising.
 - edge       : Microsoft Edge read-aloud (edge-tts package). th-TH-NiwatNeural / th-TH-PremwadeeNeural.
                Same licence caveat.
+- local      : VoxCPM2 on this computer (licensed for commercial use, free, offline). Voices in blocky/voices, see voices.py.
 - gcloud     : Google Cloud Text-to-Speech (licensed, paid). Needs GOOGLE_TTS_API_KEY in .env.
 """
 from __future__ import annotations
@@ -72,7 +73,21 @@ def _gcloud(text: str, voice: dict) -> bytes:
     return base64.b64decode(json.loads(raw)["audioContent"])
 
 
-ENGINES = {"gtranslate": _gtranslate, "edge": _edge, "gcloud": _gcloud}
+def _local(text: str, voice: dict) -> bytes:
+    from pipeline import voices
+    try:
+        return voices.say(voice.get("voice", ""), text, int(voice.get("take", 0)))
+    except voices.VoiceError as exc:
+        raise TTSError(str(exc)) from exc
+
+
+ENGINES = {"gtranslate": _gtranslate, "edge": _edge, "gcloud": _gcloud, "local": _local}
+LICENSED = {"local", "gcloud"}  # may be used in videos that earn money
+
+
+def finish() -> None:
+    from pipeline import voices
+    voices.release()
 
 
 def duration(path: Path) -> float:
@@ -86,13 +101,22 @@ def synth_line(text: str, out_dir: Path, voice: dict) -> Path:
     engine = voice.get("engine", "gtranslate")
     if engine not in ENGINES:
         raise TTSError(f"unknown TTS engine {engine}")
-    key = hashlib.sha1(json.dumps([text, voice], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
+    seen = voice
+    if engine == "local":
+        from pipeline import voices
+        try:
+            seen = {**voice, "made": voices.fingerprint(voice.get("voice", ""))}
+        except voices.VoiceError as exc:
+            raise TTSError(str(exc)) from exc
+    key = hashlib.sha1(json.dumps([text, seen], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
     out_dir.mkdir(parents=True, exist_ok=True)
     wav = out_dir / f"{key}.wav"
     if wav.exists() and wav.stat().st_size > 1000:
         return wav
     raw = out_dir / f"{key}.mp3"
-    audio = ENGINES[engine](text, voice)
+    if engine == "local":  # slow to make, so keep it: a new speed or pitch then costs nothing
+        raw = out_dir / f"raw_{hashlib.sha1(json.dumps([text, voice['voice'], seen['made'], voice.get('take', 0)]).encode()).hexdigest()[:16]}.wav"
+    audio = raw.read_bytes() if raw.exists() else ENGINES[engine](text, voice)
     if len(audio) < 500:
         raise TTSError(f"TTS returned no audio for: {text}")
     raw.write_bytes(audio)
@@ -100,7 +124,7 @@ def synth_line(text: str, out_dir: Path, voice: dict) -> Path:
     pitch = float(voice.get("pitch", 1.0))  # >1 higher, <1 deeper (changes timbre for character voices)
     filters = []
     if pitch != 1.0:
-        filters += [f"asetrate=24000*{pitch}", "aresample=24000", f"atempo={1 / pitch:.4f}"]
+        filters += ["aresample=24000", f"asetrate=24000*{pitch}", "aresample=24000", f"atempo={1 / pitch:.4f}"]
     if speed != 1.0:
         filters.append(f"atempo={speed}")
     # trim leading/trailing silence so the timeline controls every gap
@@ -110,5 +134,6 @@ def synth_line(text: str, out_dir: Path, voice: dict) -> Path:
                 "areverse", "silenceremove=start_periods=1:start_threshold=-45dB", "areverse"]
     subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(raw), "-af", ",".join(filters),
                     "-ar", "48000", "-ac", "1", str(wav)], check=True)
-    raw.unlink(missing_ok=True)
+    if engine != "local":
+        raw.unlink(missing_ok=True)
     return wav

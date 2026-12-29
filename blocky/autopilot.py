@@ -37,7 +37,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
-from pipeline import agents, learn, playbook, youtube  # noqa: E402
+from pipeline import agents, learn, playbook, tts, youtube  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 from shortclip.publish import Accounts, PublishError  # noqa: E402
 
@@ -47,7 +47,6 @@ MODES = {"both": "you approve the script and the finished clip", "clip": "you ap
          "none": "no approval; clips go up private and scheduled at least 12 h ahead"}
 CONFIG = {"mode": "clip", "days": ["tue", "thu", "sat"], "tz": "Asia/Bangkok", "buffer": 2, "month_usd": 40.0}
 WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
-LICENSED_VOICES = {"gcloud"}
 TRIES = 3
 
 
@@ -223,8 +222,8 @@ class Autopilot:
     def not_ready_for_public(self, n: int) -> list[str]:
         """Why this clip may not be published without a person looking. Empty = clean."""
         out, d = [], self.epdir(n) / "out"
-        if self.channel.get("voice", {}).get("engine") not in LICENSED_VOICES:
-            out.append("เสียงพากย์ตัวนี้ไม่มีไลเซนส์เชิงพาณิชย์ (ตั้ง voice.engine เป็น gcloud)")
+        if self.channel.get("voice", {}).get("engine") not in tts.LICENSED:
+            out.append("เสียงพากย์ตัวนี้ไม่มีไลเซนส์เชิงพาณิชย์ (ตั้ง voice.engine เป็น local หรือ gcloud)")
         if not (agents.read_json(d / "qa.json") or {}).get("passed"):
             out.append("QA วิดีโอไม่ผ่าน")
         look = agents.read_json(d / "look.json")

@@ -89,6 +89,28 @@ cd blocky/engine && npm ci && cd ../..        # three.js
 # ต้องมี ffmpeg, Node 22+, Chromium ของ Playwright, และ claude CLI (สำหรับขั้น new เท่านั้น)
 ```
 
+### เสียงพากย์ในเครื่อง (ใช้หารายได้ได้ ฟรี ไม่ต้องต่อเน็ตหลังติดตั้ง)
+
+```bash
+python3 blocky/pipeline/voices.py setup                      # ครั้งเดียว: พื้นที่ราว 13 GB, แรมว่างราว 6 GB (มีการ์ดจอ NVIDIA จะเร็วขึ้นมาก)
+python3 blocky/pipeline/voices.py list
+python3 blocky/pipeline/voices.py say ton "สวัสดีครับ" out.wav
+```
+
+| เสียง | ลักษณะ | | เสียง | ลักษณะ |
+|---|---|---|---|---|
+| `ton` | ชายหนุ่ม เล่าเรื่องสนุก | | `tun` | เด็กชาย เสียงแหลม ตลก |
+| `fah` | หญิงสาว สดใส | | `kaew` | ชายวัยกลางคน หนักแน่น ตำรวจ |
+| `khem` | ชายเสียงต่ำมาก ตัวร้าย | | `mint` | หญิง ผู้ประกาศข่าว |
+| `juk` | คุณยาย อบอุ่น | | `lung` | ชายสูงวัย ใจดี |
+
+ใช้ใน `channel.json`: `"voice": {"engine": "local", "voice": "ton", "speed": 1.2}` และแยกตามตัวละคร `"voices": {"crook": {"speaker": "ch4", "voice": "khem"}}`
+
+- โมเดล [VoxCPM2](https://huggingface.co/openbmb/VoxCPM2) ไลเซนส์ Apache-2.0 ทั้งโค้ดและโมเดล ใช้เชิงพาณิชย์ได้ ทุกเสียงถูกคิดขึ้นจากคำบรรยาย ไม่ได้โคลนคนจริง อย่าเพิ่มเสียงของคนอื่นโดยไม่ได้รับอนุญาต
+- อย่าใช้แทน: OmniVoice (โมเดลเป็น CC-BY-NC), MMS-TTS ไทย (CC-BY-NC)
+- ถ้าไม่มีการ์ดจอ: ราว 4-5 วินาทีต่อเสียงพูด 1 วินาที หนึ่งตอนราว 5 นาที บรรทัดที่ไม่เปลี่ยนใช้ไฟล์เดิม และเปลี่ยน speed ได้ทันที
+- บรรทัดไหนอ่านไม่ชัด ใส่ `"take": 1` (2, 3, …) ที่บรรทัดนั้นใน `script.json` เพื่ออัดใหม่เฉพาะบรรทัด
+
 ## ใช้งาน
 ```bash
 python3 blocky/make.py new --series huss-town --ep 2 --idea "หาคนฮึสแทน"   # Claude 3 ตัว
@@ -112,7 +134,8 @@ python3 blocky/make.py preview blocky/series/huss-town/ep2                   # �
 | `vocab.json` | ทุกคำที่เอนจินวาดได้ (ท่า หน้า ฉาก แสง พร็อพ จอมือถือ เพลง) + แผนที่และกล้องของแต่ละฉาก |
 | `thai_words.txt` | คำไทยที่ห้ามตัดกลางคำในซับ |
 | `pipeline/agents.py` | รันเอเจนต์ คุมงบ บันทึกค่าใช้จ่าย ตรวจงานเอเจนต์ |
-| `pipeline/tts.py` | เสียงพากย์ เปลี่ยน engine ได้: `gtranslate` (ร่าง) / `edge` / `gcloud` (มีไลเซนส์ ใช้ตอนหารายได้) |
+| `pipeline/tts.py` | เสียงพากย์ เปลี่ยน engine ได้: `local` (มีไลเซนส์ ฟรี รันในเครื่อง) / `gcloud` (มีไลเซนส์ เสียเงิน) / `gtranslate`, `edge` (ร่างเท่านั้น) |
+| `pipeline/voices.py`, `voices/` | เสียงพากย์ในเครื่อง: ตัวติดตั้ง ตัวรัน และเสียงต้นแบบของแต่ละตัวละคร |
 | `pipeline/timeline.py` | วางเวลาทุกบรรทัด ฮึส ลูกบาส ช็อต เพลง คาราโอเกะ → `timeline.json` |
 | `pipeline/audio.py` | สังเคราะห์ฮึส ลูกบาส ลม เพลง 10 แบบ แล้วมิกซ์ + loudnorm |
 | `pipeline/validate.py` | gate: บท, คำศัพท์ช็อต, ความยาว, QA วิดีโอ |
@@ -131,5 +154,5 @@ python3 blocky/make.py preview blocky/series/huss-town/ep2                   # �
 
 ## ลิขสิทธิ์ / นโยบาย
 - ห้ามใช้ชื่อ โลโก้ ฟอนต์ ตัวละคร หรือเสียงของเกมจริงหรือคลิปมีมต้นฉบับ — ใช้แค่ "ไอเดีย" ฮึส ฮึส ฮึส (เสียงหายใจ) ซึ่งเราสังเคราะห์เอง
-- เสียงพากย์ `gtranslate`/`edge` ไม่มีไลเซนส์เชิงพาณิชย์: ก่อนเปิดรายได้ ตั้ง `voice.engine` = `gcloud` ใน `channel.json` และใส่ `GOOGLE_TTS_API_KEY`
+- เสียงพากย์ `gtranslate`/`edge` ไม่มีไลเซนส์เชิงพาณิชย์: คลิปที่จะหารายได้ให้ใช้ `voice.engine` = `local` (หรือ `gcloud` + `GOOGLE_TTS_API_KEY`)
 - ติดป้าย "เนื้อหาสร้างด้วย AI" ตามนโยบาย YouTube/TikTok ตอนโพสต์

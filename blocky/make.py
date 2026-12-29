@@ -83,10 +83,13 @@ def stage_voice(epdir, script, cfg, ev):
         own = {k: x for k, x in cfg.get("voices", {}).get(line.get("voice"), {}).items() if k != "speaker"}
         v = {**voice, **own}
         v["speed"] = line.get("speed", v.get("speed", 1.0))
+        if line.get("take"):  # say this line again, differently (local voices)
+            v["take"] = line["take"]
         wavs[line["id"]] = tts.synth_line(line["text"], epdir / "out/voice", v)
         d = tts.duration(wavs[line["id"]])
         ev.progress("voice", i, n, f"{line['id']} {d:.1f}s · {line['text']}", line=line["id"])
         print(f"  voice {line['id']} {d:.2f}s  {line['text']}")
+    tts.finish()
     return wavs
 
 
