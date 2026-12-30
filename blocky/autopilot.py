@@ -122,7 +122,7 @@ CASE = {"type": "object", "properties": {**{k: {"type": "string"} for k in ("whe
         "required": ["where", "year", "what", "status", "sources"]}
 TOPIC = {"type": "object", "properties": {**{k: {"type": "string"} for k in ("title", "summary", "warning", "disguise", "cliff")}, "case": CASE},
          "required": ["title", "summary", "warning", "disguise", "cliff"]}
-RESEARCH = {"type": "object", "properties": {"facts": {"type": "array", "items": FACT}, "problem": {"type": "string"},
+RESEARCH = {"type": "object", "properties": {"facts": {"type": "array", "items": FACT}, "problem": {"type": "string"}, "notes": {"type": "string"},
                                              "topics": {"type": "array", "items": TOPIC}}, "required": ["facts", "problem", "topics"]}
 PACKAGE = {"type": "object", "properties": {"title": {"type": "string"}, "description": {"type": "string"},
                                             "tags": {"type": "array", "items": {"type": "string"}}}, "required": ["title", "description", "tags"]}
@@ -136,6 +136,7 @@ class Hands:
     def __init__(self, root: Path, series_dir: Path):
         self.root, self.sdir = Path(root), Path(series_dir)
         self.acc = Accounts(self.root)
+        self.notes = ""  # what the last research wants the writer to be careful with
 
     def _make(self, epdir: Path, *args) -> str:
         """Run make.py as its own process, so a crash there cannot take the loop down."""
@@ -161,6 +162,7 @@ class Hands:
             "real_cases": real_cases},
             ensure_ascii=False), RESEARCH, tools="WebSearch", cap=0.8)
         real = [f for f in r["answer"]["facts"] if f["url"] in r["urls"]]  # an address the search never returned is made up
+        self.notes = r["answer"].get("notes", "")
         topics = r["answer"]["topics"]
         if real_cases:  # a new case nobody can look up is not a real case
             for t in topics:
@@ -408,6 +410,7 @@ class Autopilot:
             day = dt.datetime.fromtimestamp(self.now(), ZoneInfo("Asia/Bangkok")).date().isoformat()
             _write(self.epdir(n) / "facts.json", {"checked": day, "note": "Found by the research agent; every url came from its web search.",
                                                   **({"case": {k: ((self.plan_of(n) or {}).get("case") or {}).get(k, "") for k in ("where", "year", "status")}} if real else {}),
+                                                  **({"caution": self.hands.notes[:1200]} if getattr(self.hands, "notes", "") else {}),
                                                   "facts": [{"id": f"f{i}", **f} for i, f in enumerate(facts[:keep], 1)]})
         return {}
 

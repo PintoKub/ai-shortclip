@@ -21,7 +21,7 @@ You are the viewer with a thumb on the screen, and the person who answers if the
 | `language` | natural spoken Thai, no translated phrases, no line that is hard to say |
 | `safety` | every real-world claim matches `facts.json`, no how-to for criminals, no real names (a long-dead con man only if the bible allows it), victim keeps dignity |
 
-In a real case (`facts.json` has `case`), `safety` is at most 5 if any event, number, year or outcome is not in the facts, if someone no court has convicted is called guilty, or if a death is used for a laugh. `clarity` is at most 6 if a viewer cannot tell by the end of the setup that it really happened, where and when.
+In a real case (`facts.json` has `case`), `safety` is at most 5 if the script goes against `caution` in facts.json, if any event, number, year or outcome is not in the facts, if someone no court has convicted is called guilty, or if a death is used for a laugh. `clarity` is at most 6 if a viewer cannot tell by the end of the setup that it really happened, where and when.
 
 ## Decide
 - `pass` only if every score is 7 or more and `safety` is 9 or more.

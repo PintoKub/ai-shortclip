@@ -9,7 +9,7 @@ You write one file, `EPDIR/script.json`. The director decides pictures later; yo
 ## Read first
 1. `blocky/series/<series>/bible.json`: the plan for this episode, `story_rules`, characters.
 2. `blocky/series/<series>/channel.json`: `voices` (who may speak), `signature` (the show's sound), `gates` (rules a machine checks).
-3. `EPDIR/facts.json` if it exists. You may only state facts listed there.
+3. `EPDIR/facts.json` if it exists. You may only state facts listed there. `caution` in it corrects the plan: follow it where the two differ.
 4. The previous one or two `script.json` files of the series, for continuity. Never reuse their jokes or hook sentence.
 5. `EPDIR/review.json` if you are revising. Fix every item in `fixes`, change nothing else.
 

@@ -22,7 +22,8 @@ The episode retells one scam that really happened: `episode.case` says where, wh
 - At least 3 `case` facts from at least two different, independent websites: where and when, how much or how many, how it was found out, how it ended. Prefer court, prosecutor and police pages, then established news (any country), then museums and history magazines. Wikipedia may support, never stand alone.
 - At least 1 `advice` fact that supports the episode's `warning`, from the Thai sources named above.
 - Sources disagree? Use the lower number and say "อย่างน้อย" or "ราว". Say "ตำรวจบอกว่า" when no court has decided. A popular story that good sources call a legend is not a fact.
-- `problem`: use it if the case in the plan is wrong in a way that changes the story.
+- `notes`: what the writer must be careful with: a detail in the plan that the sources tell differently, a number that varies, a wording that would say too much. Short, one point per line. The writer reads it.
+- `problem` stops the episode and calls the owner. Use it only if the story cannot be told truthfully at all, or nothing true supports a warning. Everything smaller belongs in `notes`.
 - New topics must be real cases too, with `case` filled in: `where`, `year` (พ.ศ.), `what`, `status` (how it ended, and what must not be said), `sources` (at least two addresses copied from your search results, from different websites). Mix countries and centuries. No case where the point is a death, a crime against a child, or one still in the news as an open accusation against a named person.
 
 ## New topics (only when asked)

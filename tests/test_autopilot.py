@@ -310,8 +310,9 @@ class RealCaseTests(Sim):
         with self.assertRaisesRegex(RuntimeError, "different websites"):
             p.node_research(n, {})
         self.assertFalse((p.epdir(n) / "facts.json").exists())
-        h.research = lambda *a, **k: (two, "", [])
+        h.research, h.notes = (lambda *a, **k: (two, "", [])), "ตัวเลขไม่ตรงกัน"
         p.node_research(n, {})
+        self.assertIn("ไม่ตรงกัน", json.loads((p.epdir(n) / "facts.json").read_text())["caution"])
         self.assertEqual(json.loads((p.epdir(n) / "facts.json").read_text())["case"]["where"], "อินเดีย")
 
 
