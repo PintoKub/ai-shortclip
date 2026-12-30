@@ -9,9 +9,10 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT), str(ROOT / "blocky")]
+sys.path[:0] = [str(ROOT), str(ROOT / "blocky"), str(Path(__file__).parent)]
 
 import autopilot  # noqa: E402
+import flow_sim  # noqa: E402
 from pipeline import agents, covers  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 
@@ -85,6 +86,25 @@ class CoverTests(unittest.TestCase):
             s["episodes"]["1"]["thumb"] = "set"
         with self.assertRaises(ValueError):
             autopilot.command(self.ep.parent, "cover", 1, pick=1)
+
+    def test_the_loop_keeps_covers_the_owner_already_has(self):
+        pilot, _, hands = flow_sim.make(self.ep.parents[1] / "sim")
+        d = pilot.epdir(1)
+        (d / "out").mkdir(parents=True)
+        hands.write(d, "")
+        (d / "shots.json").write_text(json.dumps(SHOTS))
+        e = {"node": "package", "status": "ready", "knobs": {}, "history": []}
+        with pilot.store.edit() as s:
+            s["episodes"]["1"] = e
+        (d / "cover.json").write_text(json.dumps(plan()))
+        pilot.node_package(1, e)
+        self.assertNotIn("cover", hands.calls)
+        (d / "cover.json").unlink()
+        pilot.node_package(1, e)
+        self.assertIn("cover", hands.calls)
+        (d / "cover.json").write_text(json.dumps(plan()))
+        pilot.node_write(1, {**e, "note": "new story"})
+        self.assertFalse((d / "cover.json").exists())  # a new script needs new covers
 
     def test_a_plan_for_old_shots_is_not_used(self):
         (self.ep / "cover.json").write_text(json.dumps(plan()))

@@ -404,6 +404,7 @@ class Autopilot:
         if not note and review and not agents.review_passes(review) and (d / "script.json").exists():
             note = json.dumps(review.get("fixes", []), ensure_ascii=False)  # go on improving, do not start over
         (d / "APPROVED").unlink(missing_ok=True)  # an approval belongs to the script that was read
+        (d / "cover.json").unlink(missing_ok=True)  # and so do the covers
         try:
             self.hands.write(d, note)
         except RuntimeError as exc:
@@ -460,7 +461,8 @@ class Autopilot:
         if bad:
             raise RuntimeError("title: " + "; ".join(bad))
         try:
-            self.hands.cover(d)
+            if not covers.load(d):  # covers that exist and still fit the shots may be the owner's choice: keep them
+                self.hands.cover(d)
         except Exception as exc:  # the simple cover from the build is still there: never lose a clip over this
             self.say(f"EP.{n} ทำปก 3 แบบไม่สำเร็จ ใช้ปกพื้นฐานไปก่อน: {str(exc)[:160]}", ep=n, node="package")
         pub, show = self.bible().get("publish") or {}, self.channel.get("channel") or self.sdir.name
