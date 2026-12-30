@@ -1,0 +1,947 @@
+{
+ "series": "scam-town",
+ "episode": 3,
+ "cover": {
+  "line": "l11",
+  "at": 0.8,
+  "text": [
+   "ให้ห้าดาว",
+   "เงินหายเกลี้ยง"
+  ]
+ },
+ "shots": [
+  {
+   "line": "l01",
+   "text_style": "title",
+   "cam": {
+    "from": [
+     0.5,
+     1.8,
+     4.4
+    ],
+    "look": [
+     0.5,
+     1.7,
+     0
+    ],
+    "from2": [
+     0.5,
+     1.75,
+     3.9
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "bounce"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0.5,
+      0,
+      0
+     ],
+     "face": 0,
+     "act": "scroll",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "line": "l02",
+   "text_style": "pop",
+   "cam": {
+    "from": [
+     0,
+     2.0,
+     5.6
+    ],
+    "look": [
+     0,
+     1.5,
+     0
+    ],
+    "from2": [
+     0,
+     1.9,
+     5.0
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "hideout",
+    "light": "night",
+    "music": "sneaky"
+   },
+   "fx": [
+    "money_fly"
+   ],
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -0.8,
+      0,
+      0.5
+     ],
+     "face": 25,
+     "act": "panic",
+     "mood": "shock"
+    },
+    {
+     "id": "ch4",
+     "pos": [
+      0.85,
+      0,
+      0
+     ],
+     "face": -25,
+     "act": "laugh",
+     "mood": "smug",
+     "hold": "cash"
+    }
+   ]
+  },
+  {
+   "line": "l03",
+   "text_style": "place",
+   "cam": {
+    "from": [
+     0,
+     2.4,
+     8.2
+    ],
+    "look": [
+     0,
+     2.1,
+     -3
+    ],
+    "fov": 56
+   },
+   "world": {
+    "set": "stage",
+    "light": "day",
+    "music": "bounce"
+   },
+   "props": [
+    {
+     "id": "meeting",
+     "pos": [
+      0,
+      0,
+      -2.2
+     ]
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -1.1,
+      0,
+      0.6
+     ],
+     "face": 20,
+     "act": "scroll",
+     "mood": "focus"
+    },
+    {
+     "id": "ch4",
+     "as": "agent",
+     "pos": [
+      1.1,
+      0,
+      0.6
+     ],
+     "face": -20,
+     "act": "call",
+     "mood": "smug"
+    }
+   ]
+  },
+  {
+   "line": "l04",
+   "text_style": "pop",
+   "cam": {
+    "from": [
+     0.6,
+     1.7,
+     3.6
+    ],
+    "look": [
+     0.2,
+     1.35,
+     0.4
+    ],
+    "from2": [
+     0.5,
+     1.65,
+     3.2
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "stage",
+    "light": "day",
+    "music": "bounce"
+   },
+   "props": [
+    {
+     "id": "meeting",
+     "pos": [
+      0,
+      0,
+      -2.2
+     ]
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0.2,
+      0,
+      0.4
+     ],
+     "face": 5,
+     "act": "announce",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "line": "l05",
+   "cam": {
+    "from": [
+     -1.5,
+     1.8,
+     2.2
+    ],
+    "look": [
+     -1.6,
+     1.25,
+     -2.6
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "bounce"
+   },
+   "fx": [
+    "ring"
+   ],
+   "phone": {
+    "app": "chat",
+    "title": "งานเสริมออนไลน์",
+    "msgs": [
+     {
+      "from": "them",
+      "text": "งานง่าย! แค่ให้ 5 ดาวและเขียนรีวิว"
+     },
+     {
+      "from": "me",
+      "text": "สนใจครับ!"
+     }
+    ]
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -1.6,
+      0.05,
+      -2.55
+     ],
+     "face": 0,
+     "act": "sit_scroll",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "line": "l06",
+   "text_style": "pop",
+   "cam": {
+    "from": [
+     0.2,
+     1.8,
+     1.8
+    ],
+    "look": [
+     0,
+     1.45,
+     -1
+    ],
+    "from2": [
+     0.2,
+     1.75,
+     1.3
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "hideout",
+    "light": "night",
+    "music": "sneaky"
+   },
+   "cast": [
+    {
+     "id": "ch4",
+     "as": "clerk",
+     "pos": [
+      0,
+      0,
+      -1
+     ],
+     "face": 0,
+     "act": "handover",
+     "mood": "smug",
+     "hold": "deed"
+    }
+   ]
+  },
+  {
+   "line": "l20",
+   "text_style": "pop",
+   "cam": {
+    "from": [
+     2.6,
+     2.1,
+     5.2
+    ],
+    "look": [
+     0,
+     1.4,
+     0
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "stage",
+    "light": "day",
+    "music": "sneaky"
+   },
+   "props": [
+    {
+     "id": "meeting",
+     "pos": [
+      -0.6,
+      0,
+      -2.2
+     ]
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch4",
+     "as": "agent",
+     "pos": [
+      0.9,
+      0,
+      0
+     ],
+     "face": -20,
+     "act": "hype",
+     "mood": "smug"
+    },
+    {
+     "id": "ch2",
+     "pos": [
+      -0.8,
+      0,
+      0.5
+     ],
+     "face": 40,
+     "act": "think",
+     "mood": "focus"
+    }
+   ]
+  },
+  {
+   "line": "l07",
+   "text_style": "quote",
+   "text_at": "ch2",
+   "cam": {
+    "from": [
+     0.5,
+     1.55,
+     2.9
+    ],
+    "look": [
+     0.5,
+     1.55,
+     0
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "bounce"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0.5,
+      0,
+      0
+     ],
+     "face": 0,
+     "act": "think",
+     "mood": "focus"
+    }
+   ]
+  },
+  {
+   "line": "l08",
+   "cam": {
+    "from": [
+     3.2,
+     1.9,
+     3.4
+    ],
+    "look": [
+     0.3,
+     1.35,
+     -0.2
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "bounce"
+   },
+   "phone": {
+    "app": "bank",
+    "title": "กำไรเข้าแล้ว",
+    "label": "ลงเงินแล้วได้คืน",
+    "unit": "รูปี",
+    "from": 1000,
+    "to": 1866,
+    "row": "กำไร 866 รูปี"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0.3,
+      0,
+      -0.2
+     ],
+     "face": 35,
+     "act": "cheer",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "line": "l09",
+   "text_style": "alert",
+   "cam": {
+    "from": [
+     -0.3,
+     1.6,
+     4.6
+    ],
+    "look": [
+     0,
+     1.7,
+     0
+    ],
+    "fov": 50
+   },
+   "shake": 0.35,
+   "world": {
+    "set": "stage",
+    "light": "day",
+    "music": "tension"
+   },
+   "props": [
+    {
+     "id": "meeting",
+     "pos": [
+      0,
+      0,
+      -2.4
+     ]
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch3",
+     "pos": [
+      0,
+      0,
+      0.2
+     ],
+     "face": 0,
+     "act": "announce",
+     "mood": "shout"
+    }
+   ]
+  },
+  {
+   "line": "l10",
+   "cam": {
+    "from": [
+     -2.6,
+     2.0,
+     3.6
+    ],
+    "look": [
+     -3.2,
+     1.4,
+     -2
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "tension"
+   },
+   "props": [
+    {
+     "id": "blackhat",
+     "pos": [
+      -4.3,
+      1.66,
+      -2.9
+     ],
+     "rot": 15,
+     "scale": 0.35,
+     "hidden": true
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -2.6,
+      0,
+      -0.8
+     ],
+     "face": 10,
+     "act": "scroll",
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "line": "l11",
+   "cam": {
+    "from": [
+     0.4,
+     1.7,
+     3.0
+    ],
+    "look": [
+     0,
+     1.45,
+     0
+    ],
+    "from2": [
+     0.3,
+     1.65,
+     2.5
+    ],
+    "fov": 50
+   },
+   "shake": 0.4,
+   "world": {
+    "set": "hideout",
+    "light": "night",
+    "music": "sting"
+   },
+   "phone": {
+    "app": "web",
+    "url": "fivestar-job.example",
+    "title": "ถอนเงินไม่สำเร็จ",
+    "fields": [
+     "เงินต้น: ถูกล็อก",
+     "กำไร: ถูกล็อก"
+    ],
+    "button": "เติมเงินเพิ่ม"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "face": 0,
+     "act": "gasp",
+     "mood": "shock"
+    }
+   ]
+  },
+  {
+   "line": "l12",
+   "cam": {
+    "from": [
+     0.2,
+     2.0,
+     3.4
+    ],
+    "look": [
+     0.2,
+     1.5,
+     -2.6
+    ],
+    "from2": [
+     0.2,
+     1.9,
+     2.8
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "station",
+    "light": "day",
+    "music": "tension"
+   },
+   "cast": [
+    {
+     "id": "ch5",
+     "pos": [
+      0.2,
+      0,
+      -2.6
+     ],
+     "face": 0,
+     "act": "announce",
+     "mood": "neutral"
+    }
+   ]
+  },
+  {
+   "line": "l13",
+   "cam": {
+    "from": [
+     -2.6,
+     2.0,
+     3.6
+    ],
+    "look": [
+     -3.2,
+     1.4,
+     -2
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "sting"
+   },
+   "fx": [
+    "hat_circle"
+   ],
+   "props": [
+    {
+     "id": "blackhat",
+     "pos": [
+      -4.3,
+      1.66,
+      -2.9
+     ],
+     "rot": 15,
+     "scale": 0.35
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -2.6,
+      0,
+      -0.8
+     ],
+     "face": 10,
+     "act": "facepalm",
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "line": "l14",
+   "cam": {
+    "from": [
+     -3.0,
+     2.4,
+     6.4
+    ],
+    "look": [
+     0,
+     1.6,
+     -0.5
+    ],
+    "fov": 54
+   },
+   "world": {
+    "set": "stage",
+    "light": "day",
+    "music": "tension"
+   },
+   "props": [
+    {
+     "id": "plane",
+     "pos": [
+      0,
+      1.9,
+      -2.2
+     ]
+    }
+   ],
+   "cast": [
+    {
+     "id": "ch4",
+     "pos": [
+      0.6,
+      0,
+      0.5
+     ],
+     "to": [
+      1.3,
+      0,
+      0.5
+     ],
+     "face": -20,
+     "act": "sneak",
+     "mood": "smug",
+     "hold": "cash"
+    },
+    {
+     "id": "ch2",
+     "pos": [
+      -1.2,
+      0,
+      0.2
+     ],
+     "face": 35,
+     "act": "look_up",
+     "mood": "shock"
+    }
+   ]
+  },
+  {
+   "line": "l15",
+   "cam": {
+    "from": [
+     -2.1,
+     1.8,
+     3.4
+    ],
+    "look": [
+     -2.1,
+     1.45,
+     -1.2
+    ],
+    "fov": 54
+   },
+   "world": {
+    "set": "station",
+    "light": "day",
+    "music": "tension"
+   },
+   "cast": [
+    {
+     "id": "ch4",
+     "pos": [
+      -3.0,
+      0,
+      -1.2
+     ],
+     "face": 20,
+     "act": "caught",
+     "mood": "sad"
+    },
+    {
+     "id": "ch5",
+     "pos": [
+      -1.2,
+      0,
+      -1.2
+     ],
+     "face": -30,
+     "act": "point",
+     "mood": "neutral"
+    }
+   ]
+  },
+  {
+   "line": "l16",
+   "text_style": "flag",
+   "cam": {
+    "from": [
+     0.4,
+     1.7,
+     5.2
+    ],
+    "look": [
+     0.2,
+     2.0,
+     0
+    ],
+    "from2": [
+     0.4,
+     1.7,
+     4.8
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "station",
+    "light": "day",
+    "music": "cliff"
+   },
+   "cast": [
+    {
+     "id": "ch5",
+     "pos": [
+      0.2,
+      0,
+      0
+     ],
+     "face": 0,
+     "act": "announce",
+     "mood": "focus"
+    }
+   ]
+  },
+  {
+   "line": "l17",
+   "cam": {
+    "from": [
+     2.4,
+     1.7,
+     3.4
+    ],
+    "look": [
+     0,
+     1.4,
+     0
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "home",
+    "light": "day",
+    "music": "cliff"
+   },
+   "phone": {
+    "app": "call",
+    "title": "1441",
+    "sub": "สายด่วนระงับบัญชี"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "face": 30,
+     "act": "call",
+     "mood": "focus"
+    }
+   ]
+  },
+  {
+   "line": "l18",
+   "cam": {
+    "from": [
+     0,
+     1.9,
+     5.6
+    ],
+    "look": [
+     0,
+     1.45,
+     0
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "station",
+    "light": "day",
+    "music": "bounce"
+   },
+   "cast": [
+    {
+     "id": "ch2",
+     "pos": [
+      -0.8,
+      0,
+      0.3
+     ],
+     "face": 30,
+     "act": "cheer",
+     "mood": "happy"
+    },
+    {
+     "id": "ch5",
+     "pos": [
+      0.85,
+      0,
+      0
+     ],
+     "face": -30,
+     "act": "facepalm",
+     "mood": "tired"
+    }
+   ]
+  },
+  {
+   "line": "l19",
+   "text_style": "cliff",
+   "cam": {
+    "from": [
+     0,
+     1.7,
+     4.4
+    ],
+    "look": [
+     0,
+     1.7,
+     0
+    ],
+    "from2": [
+     0,
+     1.65,
+     3.7
+    ],
+    "fov": 50
+   },
+   "world": {
+    "set": "hideout",
+    "light": "night",
+    "music": "cliff"
+   },
+   "cast": [
+    {
+     "id": "ch4",
+     "pos": [
+      0,
+      0,
+      0
+     ],
+     "face": 0,
+     "act": "handover",
+     "mood": "smug",
+     "hold": "cash"
+    }
+   ]
+  }
+ ]
+}

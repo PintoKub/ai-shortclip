@@ -87,6 +87,12 @@ def case_problems(script: dict, facts: dict) -> list[str]:
 SERIAL = re.compile(r"EP\s*\.?\s*[0-9๐-๙]|(ตอน|คดี|เรื่อง)(ต่อไป|หน้า(?!ตา|ร้อน|ฝน|หนาว|ที่)|ที่แล้ว|ก่อนหน้า)|ตอนที่\s*([0-9๐-๙]|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)", re.I)
 
 
+def bank_problems(shots: dict) -> list[str]:
+    """Without `row` the engine makes up three transfers: fine for a joke, not for a real case."""
+    return [f"shots: {s['line']} bank screen in a real case needs unit, label and row, with amounts from facts.json only"
+            for s in shots.get("shots", []) if (s.get("phone") or {}).get("app") == "bank" and not all(s["phone"].get(k) for k in ("unit", "label", "row"))]
+
+
 def standalone_problems(script: dict, show: str) -> list[str]:
     """Every story of this channel stands alone: no numbers, nothing about another video."""
     p = [] if re.fullmatch(re.escape(show) + r" : \S.*", script["title"]) else [f'script: title must be "{show} : <name>", without a number']
@@ -108,7 +114,7 @@ def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) 
         if not used:
             p.append('script: no line points to a fact (add "facts": ["f1"] to the lines that state one)')
     if g.get("real_cases_from") and script["episode"] >= g["real_cases_from"]:
-        p += case_problems(script, facts or {})
+        p += case_problems(script, facts or {}) + bank_problems(shots or {})
     if g.get("hidden_prop") and shots:
         planted = [s["line"] for s in shots["shots"] for x in s.get("props", []) if x.get("id") == g["hidden_prop"] and x.get("hidden")]
         if len(planted) != 1:

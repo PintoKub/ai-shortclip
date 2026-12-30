@@ -73,8 +73,9 @@ function call(g, s, tau, speech, X, Y, W, H) {
 function bank(g, s, tau, speech, X, Y, W, H) {
   g.fillStyle = "#eef1f7"; g.fillRect(X, Y, W, H); header(g, s.title, X, Y, W, "#24508c");
   const k = clamp((tau - 0.5) / Math.max(0.6, speech * 0.65)), v = s.from + (s.to - s.from) * (1 - Math.pow(1 - k, 2)), low = s.to < s.from, cx = X + W / 2;
-  g.fillStyle = "#fff"; rr(g, X + 30, Y + 210, W - 60, 290, 36); g.fill(); g.textAlign = "center"; g.fillStyle = "#6a7083"; font(g, 42, 600); g.fillText("ยอดเงินคงเหลือ", cx, Y + 285);
-  g.fillStyle = low && k > 0.02 ? "#e3262f" : "#15161c"; font(g, 108); g.fillText(baht(v), cx, Y + 405); font(g, 42, 600); g.fillText("บาท", cx, Y + 465);
+  g.fillStyle = "#fff"; rr(g, X + 30, Y + 210, W - 60, 290, 36); g.fill(); g.textAlign = "center"; g.fillStyle = "#6a7083"; font(g, 42, 600); g.fillText(s.label || "ยอดเงินคงเหลือ", cx, Y + 285);
+  g.fillStyle = low && k > 0.02 ? "#e3262f" : "#15161c"; font(g, 108); font(g, Math.min(108, Math.floor((108 * (W - 90)) / g.measureText(baht(Math.max(s.from, s.to))).width))); g.fillText(baht(v), cx, Y + 405); font(g, 42, 600); g.fillText(s.unit || "บาท", cx, Y + 465);
+  if (s.row) { if (tau < 0.5) return; const y = Y + 535; g.fillStyle = "#fff"; rr(g, X + 30, y, W - 60, 84, 22); g.fill(); g.fillStyle = "#e3262f"; font(g, 40, 600); g.fillText(s.row, cx, y + 56); return; }
   const rows = Math.min(3, 1 + Math.floor(k * 3)); if (tau > 0.5 && low) for (let i = 0; i < rows; i++) {
     const y = Y + 535 + i * 98; g.fillStyle = "#fff"; rr(g, X + 30, y, W - 60, 84, 22); g.fill(); g.textAlign = "left"; g.fillStyle = "#15161c"; font(g, 40, 600); g.fillText("โอนออก", X + 60, y + 56); g.textAlign = "right"; g.fillStyle = "#e3262f"; font(g, 42); g.fillText("-" + baht((s.from - s.to) * [0.5, 0.3, 0.2][i]), X + W - 60, y + 57); }
 }

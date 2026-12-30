@@ -53,8 +53,10 @@
   .huss { position: absolute; font-weight: 700; font-size: 120px; color: #fff; paint-order: stroke fill;
           -webkit-text-stroke: 16px #1f4fd6; text-shadow: 0 10px 0 #0b1f66; white-space: nowrap; }
   #subs { position: absolute; left: 70px; right: 70px; top: 1290px; text-align: center; font-weight: 600; font-size: 64px;
-          line-height: 1.32; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; text-shadow: 0 6px 0 #000; }
-  #subs span { display: inline-block; white-space: pre; }
+          line-height: 1.32; color: #fff; isolation: isolate; }
+  #subs span { display: inline-block; white-space: pre; position: relative; }
+  /* the outlines of all words lie behind all letters, so no word eats into its neighbour */
+  #subs span::before { content: attr(data-w); position: absolute; left: 0; top: 0; z-index: -1; color: #000; -webkit-text-stroke: 12px #000; text-shadow: 0 6px 0 #000; }
   #subs span.on { color: #ffd23f; }
   #subs.said { color: #ffd9d9; }
   #subs.said span.on { color: #ff6b6b; }

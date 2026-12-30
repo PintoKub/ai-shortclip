@@ -28,6 +28,7 @@ Everything except `line` and `cam` is optional. The file is `{"series": "", "epi
 - People in one shot stay at least 1.1 m apart, or nearer ones hide the others. A phone screen covers the middle: put no important action behind it.
 
 - A real case (`facts.json` has `case`) is played on the set `stage`: at least two shots there, the first with `text_style` place and the country and year in the label. One big prop per case (`tower`, `plane`, `ship`, `meeting`), behind the actors and visible between them. Use the other sets for the town's own story around it.
+- In a real case the phone shows only amounts that are in `facts.json`, in their own currency: give `bank` its `unit`, a `label` that says what the number is, and a `row` (for example "โอน 15 ครั้ง เข้า 5 บัญชี"). Never invent a balance.
 
 ## Make it move
 - Cut on every line, and change at least two of: set, size, angle, subject. Never two similar framings in a row. Use at least three sets per episode.

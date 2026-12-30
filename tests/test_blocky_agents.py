@@ -83,6 +83,12 @@ class RealCaseTests(unittest.TestCase):
     def test_other_channels_keep_their_own_rules(self):
         self.assertEqual(self.problems(facts=FACTS, late=("f2",), channel=CHANNEL), "")
 
+    def test_a_real_case_shows_no_made_up_balance(self):
+        bank = {"app": "bank", "title": "บัญชี", "from": 1000, "to": 1866}
+        self.assertEqual(len(validate.bank_problems({"shots": [{"line": "l08", "phone": bank}]})), 1)
+        full = {**bank, "unit": "รูปี", "label": "ได้คืน", "row": "กำไร 866 รูปี"}
+        self.assertEqual(validate.bank_problems({"shots": [{"line": "l08", "phone": full}, {"line": "l09"}]}), [])
+
     def test_every_story_stands_alone(self):
         script, show = scam()[0], REAL_CHANNEL["channel"]
         script.update(title=f"{show} : ห้าดาวหมดตัว", title_options=["ก", "ข", "ค"], end_tease="คุณจะเชื่อไหม")

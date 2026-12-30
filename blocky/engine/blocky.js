@@ -685,12 +685,12 @@ let subsLine = null;
 function setSubs(line, t) {
   const el = $("subs");
   if (!line || t > line.end + 0.35 || t < line.start - 0.05) { el.style.opacity = 0; return; }
-  if (subsLine !== line.id) { el.innerHTML = line.words.map((w, i) => `<span data-i="${i}">${w.w.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`).join(""); subsLine = line.id; el.className = line.voice ? "said" : ""; }
+  if (subsLine !== line.id) { el.innerHTML = line.words.map((w, i) => `<span data-i="${i}">${w.w.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</span>`).join(""); line.words.forEach((w, i) => { el.children[i].dataset.w = w.w; }); subsLine = line.id; el.className = line.voice ? "said" : ""; }
   el.style.opacity = 1;
   const k = back(clamp((t - line.start) / 0.18));
   el.style.transform = `translateY(${(1 - k) * 30}px) scale(${0.92 + 0.08 * k})`;
   const spans = el.children;
-  line.words.forEach((w, i) => { const on = t >= w.s && t < w.e + 0.05; spans[i].className = on ? "on" : ""; spans[i].style.transform = on ? "scale(1.08)" : ""; });
+  line.words.forEach((w, i) => { const on = t >= w.s && t < w.e + 0.05; spans[i].className = on ? "on" : ""; });
 }
 
 function labelHTML(style, text) {
@@ -730,6 +730,7 @@ function setLabel(shot, line, t) {
   if (style === "flag") { y = 440; }
   if (shot.phone) { x = 540; y = 205; sc *= 0.82; } // the phone screen owns the middle
   if (style === "meter") { const f = el.querySelector(".fill"); if (f) { const pct = lerp(34, 3, clamp(tau / 2.4)); f.style.width = pct + "%"; f.style.opacity = pct < 8 ? (Math.floor(t * 6) % 2 ? 1 : 0.35) : 1; } }
+  if (!["meter", "chart", "clock"].includes(style)) { const most = 1000, wide = el.offsetWidth * (shot.phone ? 0.82 : 1); if (wide > most) sc *= most / wide; if (style === "name") x = clamp(x, 0, 1046 - Math.min(wide, most) / 2); } // a long label shrinks to fit
   el.style.opacity = clamp(tau / 0.08);
   el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${rot}deg) scale(${sc})`;
 }

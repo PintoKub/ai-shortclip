@@ -39,7 +39,7 @@
  },
  "phone_app": {
   "sms": "{app,title,msgs:[{from:'them'|'me',text,link?}]}", "chat": "same as sms, coloured header", "call": "{app,title,sub}",
-  "bank": "{app,title,from,to}: the balance counts from → to", "web": "{app,url,title,fields:[..],button}: the form fills itself in"
+  "bank": "{app,title,from,to,unit?,label?,row?}: the number counts from → to; unit is บาท and label ยอดเงินคงเหลือ unless given; row is one line below it", "web": "{app,url,title,fields:[..],button}: the form fills itself in"
  },
  "set": {
   "town": {"light": "night", "about": "Outdoor town. Units are metres, y is up, people are 1.9 tall, face centre y≈1.55. `face` 0 looks at +z.",
