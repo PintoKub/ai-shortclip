@@ -47,6 +47,7 @@ NODES = ["plan", "research", "write", "ok_script", "build", "package", "ok_clip"
 DAY = 86400
 MODES = {"both": "you approve the script and the finished clip", "clip": "you approve the finished clip only",
          "none": "no approval; clips go up private and scheduled at least 12 h ahead"}
+QUOTA = re.compile(r"(?:usage|session|weekly|5-hour|opus|sonnet) limit|hit your (?:\w+ )?limit|limit reached|rate.?limit|out of extra usage", re.I)
 DAY_TH = {"mon": "จันทร์", "tue": "อังคาร", "wed": "พุธ", "thu": "พฤหัส", "fri": "ศุกร์", "sat": "เสาร์", "sun": "อาทิตย์"}
 CONFIG = {"mode": "clip", "days": ["thu", "fri", "sat"], "tz": "Asia/Bangkok", "buffer": 2, "month_usd": 40.0}
 WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
@@ -344,7 +345,10 @@ class Autopilot:
             if update["bounces"] > 2:  # each trip costs money: after two, a person should look
                 go, status, needs = node, "stuck", f"แก้วนไปมา 2 รอบแล้ว: {g.note[:200]}"
         except Exception as exc:  # noqa: BLE001 - any failure of a node is a state of the episode, never of the loop
-            error, go = f"{type(exc).__name__}: {exc}"[-700:], node
+            if QUOTA.search(str(exc)):  # the Claude plan is used up for now: nobody's fault, so it is no failed try
+                go, status, until, needs = node, "timer", self.now() + 1800, "โควตาแพ็กเกจ Claude เต็ม ระบบจะลองใหม่เองทุก 30 นาที ไม่ต้องกดอะไร"
+            else:
+                error, go = f"{type(exc).__name__}: {exc}"[-700:], node
         total = self.hands.cost(self.epdir(n))
         spent = max(0.0, total - before)
         with self.store.edit() as s:
@@ -491,6 +495,8 @@ class Autopilot:
             if not covers.load(d):  # covers that exist and still fit the shots may be the owner's choice: keep them
                 self.hands.cover(d)
         except Exception as exc:  # the simple cover from the build is still there: never lose a clip over this
+            if QUOTA.search(str(exc)):
+                raise
             self.say(f"EP.{n} ทำปก 3 แบบไม่สำเร็จ ใช้ปกพื้นฐานไปก่อน: {str(exc)[:160]}", ep=n, node="package")
         pub, show = self.bible().get("publish") or {}, self.channel.get("channel") or self.sdir.name
         urls = list(dict.fromkeys(f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])))

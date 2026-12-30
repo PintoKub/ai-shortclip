@@ -172,6 +172,24 @@ class SafetyTests(Sim):
         command(self.sdir, "video", 1, video_id="abcdefghijk", now=clock[0])
         self.assertEqual((self.ep(1)["node"], self.ep(1)["video_id"]), ("live", "abcdefghijk"))
 
+    def test_a_used_up_claude_plan_waits_and_goes_on_by_itself(self):
+        p, clock, h = self.make("none")
+        real, full = h.build, [True]
+
+        def build(d):
+            if full[0]:
+                raise RuntimeError("director agent failed: success You've hit your session limit · resets 3:45pm (UTC)")
+            return real(d)
+        h.build = build
+        flow_sim.run(p, clock, 1)
+        e = self.ep(1)
+        self.assertEqual((e["node"], e["status"], e["tries"], e["error"]), ("build", "timer", 0, ""))
+        self.assertIn("โควตา", e["needs"])
+        self.assertEqual(p.store.read()["paused"], "")
+        full[0] = False
+        flow_sim.run(p, clock, 1)
+        self.assertEqual(len(h.uploads) > 0, True)
+
     def test_the_owner_sets_the_posting_days_and_hour(self):
         import datetime as dt
         from zoneinfo import ZoneInfo
