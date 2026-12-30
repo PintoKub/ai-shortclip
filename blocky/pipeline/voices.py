@@ -176,7 +176,8 @@ def _worker(model_dir: str) -> None:
 
 def setup() -> None:
     HOME.mkdir(parents=True, exist_ok=True)
-    gpu = bool(shutil.which("nvidia-smi"))
+    smi = shutil.which("nvidia-smi")
+    gpu = bool(smi) and subprocess.run([smi], capture_output=True).returncode == 0  # installed is not enough: the driver must answer
     room = 14 if gpu else 10
     if shutil.disk_usage(HOME).free < room * 1e9 and not ready():
         raise VoiceError(f"needs about {room} GB free in {HOME} (set BLOCKY_VOICE_HOME to use another disk)")

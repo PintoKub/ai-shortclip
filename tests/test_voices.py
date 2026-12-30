@@ -126,11 +126,11 @@ class CatalogTests(unittest.TestCase):
 
 
 class SetupTests(unittest.TestCase):
-    def installs(self, card):
+    def installs(self, card, driver=0):
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)
         ran = []
-        with mock.patch.object(voices, "HOME", Path(t.name)), mock.patch.object(voices.subprocess, "run", lambda a, **k: ran.append([str(x) for x in a])), \
+        with mock.patch.object(voices, "HOME", Path(t.name)), mock.patch.object(voices.subprocess, "run", lambda a, **k: ran.append([str(x) for x in a]) or mock.Mock(returncode=driver)), \
                 mock.patch.object(voices.shutil, "which", lambda n: f"/bin/{n}" if n == "uv" or (card and n == "nvidia-smi") else None), \
                 mock.patch.object(voices.shutil, "disk_usage", lambda p: mock.Mock(free=20e9)):
             (Path(t.name) / "model").mkdir()
@@ -142,6 +142,7 @@ class SetupTests(unittest.TestCase):
         self.assertIn("https://download.pytorch.org/whl/cpu", small)
         self.assertNotIn("https://download.pytorch.org/whl/cpu", rest)
         self.assertEqual(len(self.installs(card=True)), 1)
+        self.assertEqual(len(self.installs(card=True, driver=9)), 2)  # a card whose driver is broken is no card
 
 
 if __name__ == "__main__":
