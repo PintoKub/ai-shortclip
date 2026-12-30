@@ -12,6 +12,9 @@ const { chromium } = require("playwright");
 
 const BLOCKY = path.resolve(__dirname, "..");
 const FFMPEG = process.env.FFMPEG || "ffmpeg";
+// every worker is a browser with its frames, about 3 GB: memory limits them as well as processor threads
+function roomFor(threads, freeBytes) { return Math.max(1, Math.min(threads, Math.floor(freeBytes / 3e9))); }
+
 // live activity for the dashboard (blocky/pipeline/events.py format)
 function emit(kind, obj = {}) {
   if (!process.env.BLOCKY_EVENTS) return;
@@ -83,7 +86,7 @@ async function main() {
     if (mode === "video") {
       const fps = tl.fps, n = Math.ceil(tl.duration * fps);
       emit("log", { stage: "render", msg: `เริ่มเรนเดอร์ ${n} เฟรม` });
-      const workers = Math.max(1, +(process.env.WORKERS || (extra && extra.replace("--workers=", "")) || require("os").cpus().length));
+      const workers = Math.max(1, +(process.env.WORKERS || (extra && extra.replace("--workers=", "")) || roomFor(require("os").cpus().length, require("os").freemem())));
       const per = Math.ceil(n / workers);
       emit("render_plan", { stage: "render", workers, frames: n, msg: `แบ่งงานให้นักวาด ${workers} คน` });
       const segs = [];
