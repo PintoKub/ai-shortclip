@@ -1,0 +1,8 @@
+{"pick": 1, "options": [
+ {"idea": "the fake official offers the Eiffel Tower as scrap, tower right behind him", "line": "l04", "at": 0.8, "text": ["หอไอเฟล", "เศษเหล็ก?"], "sticker": "ลับ!", "side": "left", "tone": "yellow",
+  "focus": "ch4", "size": 270, "angle": 12, "cast": {"ch4": {"mood": "smug"}}},
+ {"idea": "the buyer's shame: bought it, then stayed silent?", "line": "l11", "at": 0.8, "text": ["ซื้อหอไอเฟล", "แล้วเงียบ?"], "side": "right", "tone": "blue",
+  "focus": "ch2", "size": 340, "angle": -10, "cast": {"ch2": {"mood": "sad"}}},
+ {"idea": "he creeps back to sell the same tower again", "line": "l12", "at": 1.2, "text": ["หอไอเฟล", "ขายอีก?!"], "sticker": "รอบ 2", "side": "right", "tone": "red",
+  "focus": "ch4", "size": 250, "angle": -20, "cast": {"ch4": {"mood": "smug"}}}
+]}

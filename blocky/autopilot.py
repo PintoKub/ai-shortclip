@@ -487,7 +487,7 @@ class Autopilot:
         except Exception as exc:  # the simple cover from the build is still there: never lose a clip over this
             self.say(f"EP.{n} ทำปก 3 แบบไม่สำเร็จ ใช้ปกพื้นฐานไปก่อน: {str(exc)[:160]}", ep=n, node="package")
         pub, show = self.bible().get("publish") or {}, self.channel.get("channel") or self.sdir.name
-        urls = [f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])]
+        urls = list(dict.fromkeys(f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])))
         tags = [t.strip("# ") for t in [*pub.get("tags", []), *got["tags"]] if t.strip("# ")]
         footer = pub.get("case_footer") if (agents.read_json(d / "facts.json") or {}).get("case") else ""
         full = f"{got['title'].strip()} | {show}" + ("" if self.channel.get("standalone") else f" EP.{n}")

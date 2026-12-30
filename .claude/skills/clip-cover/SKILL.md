@@ -6,6 +6,8 @@ description: Design three thumbnail (cover) options for a finished blocky ShortC
 
 People see the cover as a stamp about 3 cm high, between eleven others. One face, one feeling, one question. Write `EPDIR/cover.json` and nothing else.
 
+A real case (`facts.json` has `case`) sells the case itself: at least two of the three covers name the thing that was sold or faked in the words (the Eiffel Tower, a whole country, a meeting), and at least one also shows its big prop next to the face. A cover that would fit any other scam story is not good enough.
+
 ```json
 {"pick": 1, "options": [
  {"idea": "why someone stops", "line": "l11", "at": 0.8, "text": ["ใครส่ง", "กล่องนี้?"], "sticker": "19 บาท", "side": "right", "tone": "yellow",
