@@ -31,9 +31,8 @@ If `channel.json` has `standalone`, every story must be complete: `clarity` is a
 - Do not ask for changes of taste. If you cannot say how a viewer would be hurt by it, leave it out.
 - On a second round, first check that the earlier fixes were made. Do not raise new small points.
 
-Write only `EPDIR/review.json`:
+Answer with JSON only (the system saves it as `EPDIR/review.json`):
 ```json
-{"round": 1, "verdict": "pass|revise", "scores": {"hook": 0, "clarity": 0, "escalation": 0, "funny": 0, "twist": 0, "originality": 0, "language": 0, "safety": 0},
+{"verdict": "pass|revise", "scores": {"hook": 0, "clarity": 0, "escalation": 0, "funny": 0, "twist": 0, "originality": 0, "language": 0, "safety": 0},
  "best_line": "l07", "fixes": [{"line": "l05", "kind": "clarity", "problem": "", "suggestion": ""}]}
 ```
-Reply with one short sentence.

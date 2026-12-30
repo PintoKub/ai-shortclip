@@ -135,8 +135,13 @@ def look_at(epdir: Path, script: dict, tl: dict, lines: list[str], purse, ev) ->
     for _ in range(2):  # a second pass only for pictures it did not open the first time
         report.unlink(missing_ok=True)
         r = agents.run(ev, "look", "clip-visual-qa", "Pictures to review:\n" + "\n".join(
-            f"- {pics[l].relative_to(ROOT)}" for l in todo), epdir, purse, tools=agents.EYES_TOOLS)
-        faults, todo = agents.visual_faults(agents.read_json(report), todo, pics, r["reads"])
+            f"- {pics[l].relative_to(ROOT)}" for l in todo), epdir, purse, tools="Read", schema=agents.LOOK_SCHEMA,
+                       files=agents.material("look", epdir, todo))
+        a = r["answer"]
+        review = {"shots": [{"line": l, "faults": [f for f in a.get("faults", []) if f.get("line") == l]}
+                            for l in dict.fromkeys([*a.get("looked", []), *(f.get("line") for f in a.get("faults", []))])]}
+        report.write_text(json.dumps(review, ensure_ascii=False, indent=1), encoding="utf-8")
+        faults, todo = agents.visual_faults(review, todo, pics, r["reads"])
         found += [{**f, "by": "eyes"} for f in faults]
         if not todo:
             return found
@@ -148,7 +153,7 @@ def stage_look(epdir, script, wavs, cfg, tl, ev, fix_rounds: int = 2):
     purse = agents.Purse(cfg.get("budget_usd", 2.0))
     lines, history = [l["id"] for l in script["lines"]], []
     check_now = lines
-    for turn in range(fix_rounds + 1):
+    for turn in range(fix_rounds + 2):
         faults = look_at(epdir, script, tl, check_now, purse, ev)
         history.append(faults)
         (epdir / "out/look.json").write_text(json.dumps({"key": look_key(epdir), "rounds": history, "open": faults, "cost_usd": round(purse.spent, 4)},
@@ -159,7 +164,8 @@ def stage_look(epdir, script, wavs, cfg, tl, ev, fix_rounds: int = 2):
             print(f"    {f['line']} {f['kind']} ({f['by']}): {f.get('detail', '')}")
             if turn == 0 and f["kind"] != "word_split" and fix_rounds:  # the director's first try is what must improve
                 agents.note(epdir, "director", "look", f["kind"], f.get("detail", ""), f["line"])
-        if not faults or turn == fix_rounds:
+        spelling = all(f["kind"] == "word_split" for f in faults)  # mended without the director, so one more look is cheap
+        if not faults or not fix_rounds or turn > fix_rounds or (turn == fix_rounds and not spelling):
             break
         words = agents.learn_words(faults, script, HERE / "thai_words.txt")
         rest = [f for f in faults if f["kind"] != "word_split"]
@@ -167,7 +173,8 @@ def stage_look(epdir, script, wavs, cfg, tl, ev, fix_rounds: int = 2):
         if rest:
             backup = (epdir / "shots.json").read_text()
             agents.run(ev, "director", "clip-director", "Repair mode. Faults (JSON):\n" + json.dumps(rest, ensure_ascii=False)
-                       + "\nChange only these shots in shots.json.", epdir, purse)
+                       + "\nChange only these shots in shots.json. Read it and all their pictures in one message.",
+                       epdir, purse, files=agents.material("director", epdir))
             bad = problems_of(epdir)
             if bad:
                 (epdir / "shots.json").write_text(backup)
@@ -239,7 +246,7 @@ def build(epdir: Path, only: str | None, force: bool):
 def work(ev, stage: str, skill: str, task: str, epdir: Path, purse, model, script_only: bool):
     """Run an agent that must leave a gate-clean file; give it the gate's words once if it did not."""
     for attempt in range(2):
-        agents.run(ev, stage, skill, task, epdir, purse, model=model)
+        agents.run(ev, stage, skill, task, epdir, purse, model=model, files=agents.material(stage, epdir))
         bad = problems_of(epdir, script_only)
         if not bad:
             return
@@ -282,11 +289,12 @@ def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = ""
                 work(ev, "writer", "clip-writer", task, epdir, purse, model, True)
             with ev.stage("critic", "critic", f"วิจารณ์บท รอบ {turn}"):
                 review_file.unlink(missing_ok=True)
-                agents.run(ev, "critic", "clip-critic", f"This is round {turn}." + (
-                    " Fixes you asked for last round: " + json.dumps(fixes, ensure_ascii=False) if fixes else ""), epdir, purse, model=model)
-                review = agents.read_json(review_file)
-                if not review or not review.get("scores"):
-                    raise GateError("critic left no usable review.json")
+                review = agents.run(ev, "critic", "clip-critic", f"This is round {turn}." + (
+                    " Fixes you asked for last round: " + json.dumps(fixes, ensure_ascii=False) if fixes else ""), epdir, purse, model=model, tools="",
+                    schema=agents.REVIEW_SCHEMA, files=agents.material("critic", epdir))["answer"]
+                if not review.get("scores"):
+                    raise GateError("critic gave no usable review")
+                review_file.write_text(json.dumps({"round": turn, **review}, ensure_ascii=False, indent=1), encoding="utf-8")
                 fixes = review.get("fixes", [])
                 for f in fixes if turn == 1 else []:
                     agents.note(epdir, "writer", "critic", f.get("kind", "other"), f.get("problem", ""), f.get("line", ""))

@@ -100,12 +100,13 @@ def design(epdir: Path, ev, render, model: str | None = None, note: str = "", ca
     """Agent draws up three covers, sees them, repairs them once. → what it cost. `render(epdir)` makes the pictures."""
     purse, shots, file = agents.Purse(cap), agents.read_json(epdir / "shots.json"), epdir / "cover.json"
     old = file.read_bytes() if file.exists() else None
-    task = ("Read script.json, shots.json and blocky/vocab.json, then write cover.json with three options." +
+    task = ("Write cover.json with three options." +
             (f"\nThe owner says about the last covers: {note}" if note else ""))
     try:
         for turn in range(2):
             for _ in range(2):
-                agents.run(ev, "thumbnail", "clip-cover", task, epdir, purse, tools="Read,Write,Edit,Glob", model=model, turns=25)
+                agents.run(ev, "thumbnail", "clip-cover", task, epdir, purse, tools="Read,Write", model=model, turns=25,
+                           files=agents.material("cover", epdir))
                 bad = problems(agents.read_json(file), shots)
                 if not bad:
                     break

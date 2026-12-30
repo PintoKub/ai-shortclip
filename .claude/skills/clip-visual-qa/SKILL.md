@@ -9,7 +9,7 @@ Machines already checked sizes, vocabulary and simple geometry. You check what o
 ## How
 1. Read `EPDIR/script.json` for the text of each line.
 2. **Open every picture you are given with Read.** The system checks this: a shot you did not open counts as not reviewed.
-3. Judge each one against the list. Then write the review. Do not judge from the file name or from the shot list.
+3. Judge each one against the list. Then answer. Do not judge from the file name or from the shot list.
 
 ## A fault is
 | kind | what you see |
@@ -25,9 +25,7 @@ Machines already checked sizes, vocabulary and simple geometry. You check what o
 
 Report only what a viewer would notice within two seconds. Blocky shapes, simple hands, a person cut at the knees, or a dark mood at night are the style, not faults. An episode with no faults is a normal result. For each fault give a fix the director can act on: what to move, and which way.
 
-Write only `EPDIR/out/visual_review.json`, one entry per picture:
+Answer with JSON only: every line whose picture you opened, and the faults. Pictures without a fault need nothing more.
 ```json
-{"shots": [{"line": "l01", "ok": true, "faults": []},
-           {"line": "l16", "ok": false, "faults": [{"kind": "face_covered", "detail": "", "fix": "", "word": ""}]}]}
+{"looked": ["l01", "l16"], "faults": [{"line": "l16", "kind": "face_covered", "detail": "", "fix": "", "word": ""}]}
 ```
-Reply with one short sentence.

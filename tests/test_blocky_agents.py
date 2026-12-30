@@ -189,6 +189,21 @@ class AgentCheckTests(unittest.TestCase):
             self.assertEqual(agents.learn_words(faults, script, p), ["ห่วงบาส"])
             self.assertEqual(p.read_text(encoding="utf-8").split(), ["#", "words", "ห่วงบาส"])
 
+    def test_agents_get_what_they_need_in_one_message(self):
+        ep = ROOT / "blocky/series/scam-town/ep2"
+        critic = agents.material("critic", ep)
+        for part in ("facts.json", "channel.json", "script.json", "The plan for this episode", "Another script of the series, ep1"):
+            self.assertIn("## " + part, critic)
+        self.assertNotIn("Another script", agents.material("writer", ep))  # stories stand alone: nothing to continue
+        self.assertIn("vocab.json", agents.material("director", ep))
+        look = agents.material("look", ep, ["l03"])
+        self.assertIn('"l03"', look)
+        self.assertNotIn('"id": "l04"', look)
+        shots = json.loads((ep / "shots.json").read_text())["shots"]
+        for s in shots:
+            if "hat_circle" in s.get("fx", []):
+                self.assertIn(f'"{s["line"]}": "the answer', look)
+
     def test_every_agent_has_a_skill_and_a_model(self):
         models = json.loads((ROOT / "config/models.json").read_text())
         for stage, skill in (("writer", "clip-writer"), ("critic", "clip-critic"), ("director", "clip-director"), ("look", "clip-visual-qa")):
