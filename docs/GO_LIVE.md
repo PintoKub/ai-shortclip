@@ -41,9 +41,9 @@ The voice setup needs Python 3.10–3.12 or `uv`. Debian's own Python may be new
 ```bash
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python blocky/pipeline/voices.py say ton "ทดสอบเสียง" /tmp/ton.wav
-.venv/bin/python blocky/make.py build blocky/series/scam-town/ep2 --only cover
+.venv/bin/python blocky/make.py check blocky/series/scam-town/ep2
+node -e 'require("playwright").chromium.launch().then(b => b.close()).then(() => console.log("browser ok"))'
 ```
-The last one needs a built episode; without one it says so, and the first build comes from the loop.
 Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api/health` answers and `/flow` opens after login.
 
 ## 4. Go live (ask first)
