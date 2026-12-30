@@ -116,6 +116,9 @@ def synth_line(text: str, out_dir: Path, voice: dict) -> Path:
     raw = out_dir / f"{key}.mp3"
     if engine == "local":  # slow to make, so keep it: a new speed or pitch then costs nothing
         raw = out_dir / f"raw_{hashlib.sha1(json.dumps([text, voice['voice'], seen['made'], voice.get('take', 0)]).encode()).hexdigest()[:16]}.wav"
+        kept = out_dir.parents[1] / "takes" / f"{raw.stem}.flac"
+        if not raw.exists() and kept.exists():  # the recording the owner approved travels with the episode
+            subprocess.run([FFMPEG, "-y", "-v", "error", "-i", str(kept), str(raw)], check=True)
     audio = raw.read_bytes() if raw.exists() else ENGINES[engine](text, voice)
     if len(audio) < 500:
         raise TTSError(f"TTS returned no audio for: {text}")

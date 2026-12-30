@@ -7,7 +7,7 @@
 The model is VoxCPM2 (code and weights Apache-2.0, free for commercial use). Every voice in blocky/voices was invented
 by it from a written description, so nobody's real voice is copied: only add voices made that way, or your own voice.
 It runs in its own Python environment because it needs Python 3.10-3.12 and big libraries the rest does not.
-A graphics card is used when there is one; a normal CPU works too, at about 3-4 s per second of speech.
+A graphics card is used when there is one; a normal CPU works too, at about 3-4 s per second of speech (more than a minute on one from before 2013).
 """
 from __future__ import annotations
 
@@ -56,15 +56,26 @@ def ready() -> bool:
     return python().exists() and (HOME / "model/.complete").exists()
 
 
+def old_cpu(info: str | None = None) -> dict:
+    """x86 processors from before 2013 have no AVX2, and torch's math library then dies with "Illegal instruction"."""
+    if info is None:
+        try:
+            info = Path("/proc/cpuinfo").read_text()
+        except OSError:
+            return {}
+    flags = next((line.split() for line in info.splitlines() if line.startswith("flags")), [])
+    return {"MKL_ENABLE_INSTRUCTIONS": "AVX"} if "avx" in flags and "avx2" not in flags else {}
+
+
 class Speaker:
     """One helper process that keeps the model in memory (about 6 GB) for a whole episode."""
 
-    def __init__(self, cmd: list[str] | None = None, start_s: int = 300, line_s: int = 600):
+    def __init__(self, cmd: list[str] | None = None, start_s: int = 600, line_s: int = 3600):
         if not cmd and not ready():
             raise VoiceError(f"local voices are not installed yet: {SETUP}")
         self.log = tempfile.TemporaryFile("w+")
-        self.line_s = line_s
-        env = {**os.environ, "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1"}
+        self.line_s = line_s  # only there to end a hang: an old CPU needs a minute or more per second of speech
+        env = {**os.environ, "HF_HUB_OFFLINE": "1", "PYTHONUNBUFFERED": "1", **old_cpu()}
         self.p = subprocess.Popen(cmd or [str(python()), str(Path(__file__).resolve()), "_worker", str(HOME / "model")],
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.log, text=True, env=env)
         atexit.register(self.close)

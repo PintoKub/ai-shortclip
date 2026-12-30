@@ -35,6 +35,8 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 Way A: use the Python the live dashboard already uses instead of a new `.venv`.
 Also needed: Python 3.11+, Node 22+, `ffmpeg`, `claude` (logged in, or a key in `.env`), and Playwright for Node with its Chromium
 (`npm i -g playwright@1.63 && npx playwright install --with-deps chromium`, with `NODE_PATH="$(npm root -g)"` in the service's environment).
+A processor without AVX2 (before about 2013) works, but needs more than a minute per second of speech, so about an hour or more per new episode.
+Lines already recorded in `ep*/takes/` are used as they are, so EP.1 and EP.2 of `scam-town` need no voice work.
 If `python3 -m venv` fails for lack of `python3-venv`, use `uv venv` and `uv pip install` instead.
 The voice setup needs Python 3.10–3.12 or `uv`. Debian's own Python may be newer: then use `uv`.
 

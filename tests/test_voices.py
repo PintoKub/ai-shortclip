@@ -78,6 +78,23 @@ class VoiceTests(unittest.TestCase):
         self.assertLess(tts.duration(fast), tts.duration(slow))
         self.assertEqual(len(self.made), 1)
 
+    def test_an_approved_recording_is_used_instead_of_the_model(self):
+        first = self.dir / "ep1/out/voice"
+        voice = {"engine": "local", "voice": "a"}
+        wav = tts.synth_line("สวัสดี", first, voice)
+        raw = next(first.glob("raw_*.wav"))
+        takes = self.dir / "ep2/takes"
+        takes.mkdir(parents=True)
+        tts.subprocess.run([tts.FFMPEG, "-y", "-v", "error", "-i", str(raw), str(takes / f"{raw.stem}.flac")], check=True)
+        with mock.patch.dict(tts.ENGINES, local=mock.Mock(side_effect=AssertionError("ran the model"))):
+            again = tts.synth_line("สวัสดี", self.dir / "ep2/out/voice", voice)
+        self.assertEqual(again.read_bytes(), wav.read_bytes())
+
+    def test_old_processors_get_the_math_library_setting(self):
+        self.assertEqual(voices.old_cpu("flags\t\t: sse avx f16c\n"), {"MKL_ENABLE_INSTRUCTIONS": "AVX"})
+        self.assertEqual(voices.old_cpu("flags\t\t: sse avx avx2\n"), {})
+        self.assertEqual(voices.old_cpu("processor: 0\n"), {})
+
     def test_a_line_can_be_said_again_and_memory_is_given_back(self):
         a = self.line("สวัสดี", "a")
         b = tts.synth_line("สวัสดี", self.dir / "out", {"engine": "local", "voice": "a", "take": 2})
