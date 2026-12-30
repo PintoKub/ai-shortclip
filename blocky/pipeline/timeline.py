@@ -131,6 +131,6 @@ def build(script: dict, shots: dict, durations: dict[str, float], channel: dict 
             "beat_anchor": beat_anchor, "beat": BG_HUSS_PERIOD,
             "lines": placed, "shots": out_shots, "huss": sorted(huss + bg, key=lambda h: h["t"]),
             "bounces": bounces, "music": music, "signature": signature,
-            "end": {"next": script.get("end_next") or f"EP.{script['episode'] + 1} เร็ว ๆ นี้",
+            "end": {"next": script.get("end_next") or ("เรื่องจริงแบบนี้ ยังมีอีก" if channel.get("standalone") else f"EP.{script['episode'] + 1} เร็ว ๆ นี้"),
                     "tease": script.get("end_tease") or lines[-1].get("on_screen") or ""},
             **({"cover_line": shots["cover"]["line"], "cover": shots["cover"]} if shots.get("cover") else {})}

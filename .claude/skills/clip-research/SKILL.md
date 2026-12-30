@@ -28,5 +28,5 @@ The episode retells one scam that really happened: `episode.case` says where, wh
 
 ## New topics (only when asked)
 - Real, current situations in Thailand, each clearly different from every topic in the plan: another trick, another feeling, another place.
-- Each needs a funny contradiction, one true warning sign, and a `cliff` that leads into the next one.
+- Each needs a funny contradiction, one true warning sign, and a `cliff` that leads into the next one (in a channel of real cases: a question viewers can answer in a comment).
 - Fields: `title` (at most 5 Thai words), `summary` (one or two sentences), `warning`, `disguise` (one of the names you are given), `cliff`.

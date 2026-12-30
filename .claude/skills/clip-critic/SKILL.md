@@ -23,6 +23,8 @@ You are the viewer with a thumb on the screen, and the person who answers if the
 
 In a real case (`facts.json` has `case`), `safety` is at most 5 if the script goes against `caution` in facts.json, if any event, number, year or outcome is not in the facts, if someone no court has convicted is called guilty, or if a death is used for a laugh. `clarity` is at most 6 if a viewer cannot tell by the end of the setup that it really happened, where and when.
 
+If `channel.json` has `standalone`, every story must be complete: `clarity` is at most 6 if it needs another video, mentions one, or leaves its own question open.
+
 ## Decide
 - `pass` only if every score is 7 or more and `safety` is 9 or more.
 - Otherwise `revise`, with at most six fixes, the most damaging first. Each names a line id and a `kind` (one of the score keys above), says what is wrong in one sentence, and suggests a direction. Do not write the replacement line unless it is a single word.

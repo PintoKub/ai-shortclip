@@ -10,6 +10,7 @@ function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.classNa
 const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%"), num = (x) => (x ?? 0).toLocaleString("en-US");
 const when = (t) => new Date(t * 1000).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
+const EP = () => (D && D.standalone ? "เรื่องที่ " : "EP.");
 let D = null, slug = "", pick = null, last = {};
 
 // ---------------------------------------------------------------- graph
@@ -42,13 +43,13 @@ function graph() {
     const chips = shown.map((e, i) => `<g class="chip"><rect x="${x + 12 + i * 60}" y="${y + 60}" width="56" height="22" rx="11"/><text x="${x + 40 + i * 60}" y="${y + 75}" text-anchor="middle">${icon(e)} ${e.n}</text></g>`).join("")
       + (more > 0 ? `<text class="sub" x="${x + 14 + shown.length * 60}" y="${y + 75}">+${more}</text>` : "");
     const extra = k === "learn" ? `<text class="sub" x="${x + 14}" y="${y + 75}">playbook v${D.playbook.version} · ${D.playbook.rules.length} กฎ · ${D.playbook.tested.length} การทดลองที่จบแล้ว</text>` : "";
-    return `<g class="${cls}"><title>${esc(eps.map((e) => `EP.${e.n} ${e.title} ${e.needs || ""}`).join("\n") || sub)}</title><rect class="box" x="${x}" y="${y}" width="${w}" height="${H}" rx="14"/>
+    return `<g class="${cls}"><title>${esc(eps.map((e) => `${EP()}${e.n} ${e.title} ${e.needs || ""}`).join("\n") || sub)}</title><rect class="box" x="${x}" y="${y}" width="${w}" height="${H}" rx="14"/>
       <text x="${x + 13}" y="${y + 26}" font-size="15.5" font-weight="700">${name}</text><text class="sub" x="${x + 13}" y="${y + 45}">${sub}</text>${chips}${extra}</g>`;
   }).join("");
   const done = D.episodes.filter((e) => e.node === "done").length, soon = D.episodes.filter((e) => e.node === "live" && e.video_id && e.publish_at > D.now);
   $("#graph").innerHTML = `<svg viewBox="0 0 1134 334" role="img" aria-label="วงจรอัตโนมัติ"><defs><marker id="ar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8f86d6"/></marker></defs>
     ${edges.join("")}${boxes}<text class="sub" x="${lx + 12}" y="${(Y1 + H + Y2) / 2 + 4}">กฎและค่าใหม่ใช้กับตอนถัดไป</text><text class="sub" x="${(wx + sx) / 2}" y="12" text-anchor="middle">แก้</text>
-    <text class="sub" x="${bx - 14}" y="${(Y1 + H + Y2) / 2 + 4}" text-anchor="end">แก้</text></svg><p class="muted">⚙ กำลังทำ · ⏱ รอเวลา · ✋ รอคุณ · ⚠ ติดปัญหา — จบวงจรแล้ว ${done} ตอน</p>${soon.length ? `<h3>ตั้งเวลาไว้บน YouTube</h3>${soon.map((e) => `<div class="item">EP.${e.n} ${esc(e.package?.title || e.title)} <span class="muted">เปิดสาธารณะ ${when(e.publish_at)} · <a class="ghost" target="_blank" rel="noopener" href="https://studio.youtube.com/video/${encodeURIComponent(e.video_id)}/edit">ดูหรือยกเลิกใน YouTube Studio</a></span></div>`).join("")}` : ""}`;
+    <text class="sub" x="${bx - 14}" y="${(Y1 + H + Y2) / 2 + 4}" text-anchor="end">แก้</text></svg><p class="muted">⚙ กำลังทำ · ⏱ รอเวลา · ✋ รอคุณ · ⚠ ติดปัญหา — จบวงจรแล้ว ${done} ตอน</p>${soon.length ? `<h3>ตั้งเวลาไว้บน YouTube</h3>${soon.map((e) => `<div class="item">${EP()}${e.n} ${esc(e.package?.title || e.title)} <span class="muted">เปิดสาธารณะ ${when(e.publish_at)} · <a class="ghost" target="_blank" rel="noopener" href="https://studio.youtube.com/video/${encodeURIComponent(e.video_id)}/edit">ดูหรือยกเลิกใน YouTube Studio</a></span></div>`).join("")}` : ""}`;
 }
 
 // ---------------------------------------------------------------- control + inbox
@@ -70,7 +71,7 @@ function inbox() {
     const gate = e.status === "human" && (e.node === "ok_clip" || e.node === "ok_script"), clip = e.node === "ok_clip";
     const file = (f) => `/api/blocky/file?s=${encodeURIComponent(slug)}&e=${e.n}&f=${f}`;
     return `<div class="ask${clip && e.has_video ? "" : " plain"}" data-ep="${e.n}">${clip && e.has_video ? `<video controls preload="none" playsinline poster="${file("cover.png")}&v=${e.covers ? `${e.covers.v}-${e.covers.pick}` : 0}" src="${file("draft.mp4")}"></video>` : ""}
-      <div><h2>EP.${e.n} ${esc(e.title)}</h2><div>${esc(e.needs || e.error)}</div>
+      <div><h2>${EP()}${e.n} ${esc(e.title)}</h2><div>${esc(e.needs || e.error)}</div>
       ${e.package && clip ? `<p><b>${esc(e.package.title)}</b><br><span class="muted">${esc(e.package.caption).replace(/\n+/g, "<br>")}</span></p>` : ""}
       ${e.covers ? `<div class="covers" role="group" aria-label="เลือกปก">${e.covers.ideas.map((t, i) => `<button data-act="cover" data-pick="${i + 1}" aria-pressed="${e.covers.pick === i + 1}" title="${esc(t)}"><img src="${file(`cover_${i + 1}.png`)}&v=${e.covers.v}" alt="ปกแบบที่ ${i + 1}" loading="lazy"><span>${e.covers.pick === i + 1 ? "✓ ใช้ปกนี้" : `แบบที่ ${i + 1}`}</span></button>`).join("")}</div>` : ""}
       ${(e.warnings || []).length ? `<div class="banner">ควรรู้ก่อนอนุมัติ<ul>${e.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
@@ -100,13 +101,13 @@ function lines(rows) { // one point per measured video
   <line class="ref" x1="${L}" x2="${VW - R}" y1="${y(tgt.hold3)}" y2="${y(tgt.hold3)}"/><text x="${L + 4}" y="${y(tgt.hold3) - 5}">เป้าที่ 3 วิ ${pct(tgt.hold3)}</text>
   <line class="ref" x1="${L}" x2="${VW - R}" y1="${y(tgt.finish)}" y2="${y(tgt.finish)}"/><text x="${L + 4}" y="${y(tgt.finish) - 5}">เป้าถึงตอนจบ ${pct(tgt.finish)}</text>
   ${ends.map(([k, c, t]) => `<path class="ln" stroke="var(${c})" d="${path(k)}"/>${rows.map((e, i) => `<circle cx="${x(i)}" cy="${y(e.result[k])}" r="4" fill="var(${c})" stroke="var(--panel)" stroke-width="2"/>`).join("")}<text class="strong" x="${VW - R + 12}" y="${y(end[k]) + 4}">${pct(end[k])} ${t}</text>`).join("")}
-  ${rows.map((e, i) => ((i % every || rows.length - 1 - i < every * 0.7) && i !== rows.length - 1 ? "" : `<text x="${x(i)}" y="${h - 12}" text-anchor="middle">EP.${e.n}</text>`)).join("")}
+  ${rows.map((e, i) => ((i % every || rows.length - 1 - i < every * 0.7) && i !== rows.length - 1 ? "" : `<text x="${x(i)}" y="${h - 12}" text-anchor="middle">${D.standalone ? "#" : "EP."}${e.n}</text>`)).join("")}
   <line class="grid cross hidden" y1="${T}" y2="${h - B}"/><rect x="${L - 10}" y="0" width="${VW - L - R + 20}" height="${h}" fill="transparent" data-hit="eps" style="cursor:pointer"/></svg></div>`;
 }
 function curve(e) {
   const c = e.result.curve, h = 250, T = 26, B = 34, x = (v) => L + (VW - L - R) * v, top = Math.max(1, ...c.map((p) => p[1])), y = (v) => T + (h - T - B) * (1 - v / top), dur = e.result.duration;
   const secs = []; for (let s = 0; s <= dur; s += 10) secs.push(s);
-  return `<h3>EP.${e.n} ${esc(e.title)} — คนยังดูอยู่กี่ % ในแต่ละวินาที</h3><div class="chart"><svg viewBox="0 0 ${VW} ${h}" role="img" aria-label="กราฟคนดูอยู่ต่อ EP.${e.n}">
+  return `<h3>${EP()}${e.n} ${esc(e.title)} — คนยังดูอยู่กี่ % ในแต่ละวินาที</h3><div class="chart"><svg viewBox="0 0 ${VW} ${h}" role="img" aria-label="กราฟคนดูอยู่ต่อ ${EP()}${e.n}">
   ${[0, 0.25, 0.5, 0.75, 1].map((v) => `<line class="grid" x1="${L}" x2="${VW - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v * 100}%</text>`).join("")}
   ${(e.beats || []).map((b) => `<line class="grid" x1="${x(b.from)}" x2="${x(b.from)}" y1="${T - 8}" y2="${h - B}"/><text x="${x(b.from) + 5}" y="${T - 10}">${BEAT[b.beat] || esc(b.beat)}</text>`).join("")}
   <path d="M${x(c[0][0])} ${y(0)}${c.map((p) => `L${x(p[0]).toFixed(1)} ${y(p[1]).toFixed(1)}`).join("")}L${x(c.at(-1)[0])} ${y(0)}Z" fill="var(--s1)" opacity=".1"/>
@@ -125,7 +126,7 @@ function results() {
     <div class="tiles">${tile(all.length, "คลิปที่วัดผลแล้ว")}${tile(num(median(five.map((e) => e.result.views))), "ยอดดูกลาง ๆ 5 คลิปล่าสุด")}${tile(pct(median(five.map((e) => e.result.hold3).filter((x) => x != null))), "ยังดูอยู่ที่ 3 วิ")}${tile(num(all.reduce((a, e) => a + e.result.subs, 0)), "ผู้ติดตามจากคลิปเหล่านี้")}</div>
     ${rows.length ? lines(rows) : ""}${one ? curve(one) : ""}
     <details><summary>ตารางตัวเลขทุกคลิป</summary><div class="scroll"><table><tr><th>ตอน</th><th class="num">วิว</th><th class="num">ที่ 3 วิ (เป้า ${pct(D.target.hold3)})</th><th class="num">ถึงจบ (เป้า ${pct(D.target.finish)})</th><th class="num">ดูเฉลี่ย</th><th class="num">ไลก์</th><th class="num">ผู้ติดตาม</th><th>ทดลอง</th></tr>
-    ${all.map((e) => `<tr><td>${/^https:\/\/youtube\.com\//.test(e.url || "") ? `<a class="ghost" href="${esc(e.url)}" target="_blank" rel="noopener">EP.${e.n}</a>` : "EP." + e.n}</td><td class="num">${num(e.result.views)}${e.result.thin ? " *" : ""}</td><td class="num">${pct(e.result.hold3)}</td><td class="num">${pct(e.result.finish)}</td><td class="num">${e.result.avg_seconds == null ? "–" : (+e.result.avg_seconds).toFixed(0) + " วิ"}</td><td class="num">${num(e.result.likes)}</td><td class="num">${num(e.result.subs)}</td><td>${esc(e.test || "")}</td></tr>`).join("")}</table></div><p class="muted">* น้อยกว่า ${D.need.min_views} วิว ไม่ใช้ตัดสินเปอร์เซ็นต์</p></details>`;
+    ${all.map((e) => `<tr><td>${/^https:\/\/youtube\.com\//.test(e.url || "") ? `<a class="ghost" href="${esc(e.url)}" target="_blank" rel="noopener">${EP()}${e.n}</a>` : EP() + e.n}</td><td class="num">${num(e.result.views)}${e.result.thin ? " *" : ""}</td><td class="num">${pct(e.result.hold3)}</td><td class="num">${pct(e.result.finish)}</td><td class="num">${e.result.avg_seconds == null ? "–" : (+e.result.avg_seconds).toFixed(0) + " วิ"}</td><td class="num">${num(e.result.likes)}</td><td class="num">${num(e.result.subs)}</td><td>${esc(e.test || "")}</td></tr>`).join("")}</table></div><p class="muted">* น้อยกว่า ${D.need.min_views} วิว ไม่ใช้ตัดสินเปอร์เซ็นต์</p></details>`;
 }
 
 // ---------------------------------------------------------------- memory
@@ -134,13 +135,13 @@ const show = (m, v) => (v == null ? "–" : m === "hold3" || m === "finish" ? pc
 function tests() {
   const p = D.playbook, x = p.experiment, V = { adopted: "ได้ผล ใช้ต่อ", rejected: "ไม่ได้ผล", inconclusive: "ข้อมูลไม่พอ" };
   const row = (t, v) => `<div class="item"><span class="verdict ${esc(v)}">${V[t.verdict] || "กำลังทดลอง"}</span>${KNOB[t.knob] || esc(t.knob)}: ${esc(t.old)} → <b>${esc(t.value)}</b>
-    <span class="muted">${esc(D.metric_text[t.metric])}: เดิม ${show(t.metric, t.base)}${t.verdict ? ` · ใหม่ ${show(t.metric, t.got)}` : ` · ต้องดีขึ้นอย่างน้อย ${Math.round(t.margin * 100)}%`} · EP.${t.episodes.join(", ") || "ถัดไป"}</span><span class="muted">${esc(t.why)}</span></div>`;
+    <span class="muted">${esc(D.metric_text[t.metric])}: เดิม ${show(t.metric, t.base)}${t.verdict ? ` · ใหม่ ${show(t.metric, t.got)}` : ` · ต้องดีขึ้นอย่างน้อย ${Math.round(t.margin * 100)}%`} · ${EP()}${t.episodes.join(", ") || "ถัดไป"}</span><span class="muted">${esc(t.why)}</span></div>`;
   return `<h2>การทดลอง</h2><p class="muted">ทีละหนึ่งอย่าง อย่างละ ${D.need.test} คลิป สิ่งที่ไม่ได้ผลจะไม่ลองซ้ำ</p>${x ? row(x, "running") : ""}${[...p.tested].reverse().map((t) => row(t, t.verdict)).join("") || (x ? "" : `<p class="muted">ยังไม่เริ่ม</p>`)}
     <details><summary>ค่าที่ใช้อยู่ตอนนี้</summary><table>${Object.entries(p.knobs).map(([k, v]) => `<tr><td>${KNOB[k] || esc(k)}</td><td><b>${esc(v)}</b><br><span class="muted">${esc(D.knob_text[k]?.[v])}</span></td></tr>`).join("")}</table></details>`;
 }
 function rules() {
   const src = { owner: "คุณสั่ง", mistake: "พลาดซ้ำ" }, r = D.playbook.rules;
-  return `<h2>กฎที่เรียนรู้จากความผิดพลาด</h2><p class="muted">พลาดเรื่องเดิมใน 2 ตอน จะกลายเป็นกฎให้เอเจนต์ตัวนั้น</p>${r.map((x) => `<div class="item"><button class="x" data-rule="${esc(x.id)}">ลบ</button><span class="verdict">${esc(x.agent)}</span>${esc(x.text)}<span class="muted">${src[x.source] || esc(x.source)} ตั้งแต่ EP.${x.since_ep}${x.repeats ? ` · ยังพลาดอีก ${x.repeats} ตอน` : " · ยังไม่พลาดอีก"}</span></div>`).join("") || `<p class="muted">ยังไม่มีกฎ</p>`}
+  return `<h2>กฎที่เรียนรู้จากความผิดพลาด</h2><p class="muted">พลาดเรื่องเดิมใน 2 ตอน จะกลายเป็นกฎให้เอเจนต์ตัวนั้น</p>${r.map((x) => `<div class="item"><button class="x" data-rule="${esc(x.id)}">ลบ</button><span class="verdict">${esc(x.agent)}</span>${esc(x.text)}<span class="muted">${src[x.source] || esc(x.source)} ตั้งแต่ ${EP()}${x.since_ep}${x.repeats ? ` · ยังพลาดอีก ${x.repeats} ตอน` : " · ยังไม่พลาดอีก"}</span></div>`).join("") || `<p class="muted">ยังไม่มีกฎ</p>`}
     <details><summary>ความผิดพลาดที่จำไว้ (${D.mistakes.length})</summary><table><tr><th>เอเจนต์</th><th>เรื่อง</th><th>ตอน</th><th>ตัวอย่างล่าสุด</th></tr>${[...D.mistakes].sort((a, b) => Object.keys(b.episodes).length - Object.keys(a.episodes).length).slice(0, 40).map((m) => `<tr><td>${esc(m.agent)}</td><td>${esc(m.key.split(":")[1].replaceAll("_", " "))}</td><td>${Object.keys(m.episodes).map(esc).join(", ")}</td><td class="muted">${esc(m.examples.at(-1)?.detail)}</td></tr>`).join("")}</table></details>`;
 }
 const log = () => `<h2>บันทึก</h2>${D.events.slice(0, 12).map(ev).join("") || `<p class="muted">ยังไม่มีอะไรเกิดขึ้น</p>`}<details><summary>ก่อนหน้านี้</summary>${D.events.slice(12).map(ev).join("")}</details>`;
@@ -193,7 +194,7 @@ document.addEventListener("click", (ev) => {
   if (act === "video") return send(act, { ep, video_id: $("input", box).value.trim() });
   if (act === "cover") return send(act, { ep, pick: +b.dataset.pick });
   if (act === "channel" && !confirm(`โพสต์คลิปของ “${D.title}” ลงช่อง ${D.youtube.account} ใช่ไหม?`)) return;
-  if (act === "skip" && !confirm(`ข้าม EP.${ep}?`)) return;
+  if (act === "skip" && !confirm(`ข้าม ${EP()}${ep}?`)) return;
   send(act, ep ? { ep } : {});
 });
 document.addEventListener("change", (e) => {
@@ -213,7 +214,7 @@ function hover(ev) {
   const rows = D.episodes.filter((e) => e.result?.hold3 != null); let at, html;
   if (hit.dataset.hit === "eps") {
     const i = Math.round(f * (rows.length - 1)), e = rows[i]; at = rows.length < 2 ? 0.5 : i / (rows.length - 1);
-    html = `EP.${e.n} ${esc(e.title)}<br><i style="background:var(--s1)"></i><b>${pct(e.result.hold3)}</b> ที่ 3 วิ (เป้า ${pct(D.target.hold3)})<br><i style="background:var(--s2)"></i><b>${pct(e.result.finish)}</b> ถึงตอนจบ (เป้า ${pct(D.target.finish)})<br>${num(e.result.views)} วิว · คลิกเพื่อดูกราฟ`; hit.dataset.n = e.n;
+    html = `${EP()}${e.n} ${esc(e.title)}<br><i style="background:var(--s1)"></i><b>${pct(e.result.hold3)}</b> ที่ 3 วิ (เป้า ${pct(D.target.hold3)})<br><i style="background:var(--s2)"></i><b>${pct(e.result.finish)}</b> ถึงตอนจบ (เป้า ${pct(D.target.finish)})<br>${num(e.result.views)} วิว · คลิกเพื่อดูกราฟ`; hit.dataset.n = e.n;
   } else {
     const e = rows.find((x) => x.n === pick), p = e.result.curve.reduce((a, b) => (Math.abs(b[0] - f) < Math.abs(a[0] - f) ? b : a)), beat = (e.beats || []).filter((b) => b.from <= p[0]).at(-1);
     at = p[0]; html = `<b>${pct(p[1])}</b> ยังดูอยู่<br>วินาทีที่ ${(p[0] * e.result.duration).toFixed(0)}${beat ? " · " + (BEAT[beat.beat] || esc(beat.beat)) : ""}`;

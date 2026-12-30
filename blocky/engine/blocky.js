@@ -921,7 +921,7 @@ window.coverAt = (t, opt) => {
     e.style.fontSize = px + "px"; small = Math.min(small, px);
   }
   c3.style.display = opt.sticker ? "block" : "none"; c3.textContent = opt.sticker || ""; c3.className = "c3 " + (opt.side === "left" ? "left" : "right");
-  c.querySelector(".namechip").textContent = TL.title.split(":")[0].trim();
+  c.querySelector(".namechip").textContent = CH.standalone ? "คดีจริง" : TL.title.split(":")[0].trim();
   // what would spoil it, measured
   const faults = [], texts = [...c1.children].map(rectOf), boxes = [...texts, ...(opt.sticker ? [rectOf(c3)] : [])];
   if (small < 130) faults.push(`text is only ${small}px: use fewer letters per line (at most about 10)`);
@@ -1015,7 +1015,7 @@ window.loadEpisode = async (ep) => {
   const end = $("end"); if (TL.end) { end.querySelector(".e1").textContent = TL.end.next; end.querySelector(".e2").textContent = TL.end.tease; }
   for (const [id, spec] of Object.entries(CH.cast || {})) makeAvatar(id, spec);
   $("badge").textContent = CH.channel || "";
-  const [t1, ...t2] = TL.title.split(/\s+(?=EP\.)/);
+  const [t1, ...t2] = TL.title.split(CH.standalone ? /\s+:\s+/ : /\s+(?=EP\.)/);
   $("title").querySelector(".t1").textContent = t1.trim();
   $("title").querySelector(".t2").textContent = t2.join(" ").trim();
   const t1el = $("title").querySelector(".t1"); t1el.style.whiteSpace = "nowrap"; // long show names shrink to fit

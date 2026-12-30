@@ -490,7 +490,7 @@ class Autopilot:
         urls = [f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])]
         tags = [t.strip("# ") for t in [*pub.get("tags", []), *got["tags"]] if t.strip("# ")]
         footer = pub.get("case_footer") if (agents.read_json(d / "facts.json") or {}).get("case") else ""
-        full = f"{got['title'].strip()} | {show} EP.{n}"
+        full = f"{got['title'].strip()} | {show}" + ("" if self.channel.get("standalone") else f" EP.{n}")
         text = "\n\n".join(x for x in [got["description"].strip(), footer or pub.get("footer", ""), ("แหล่งข้อมูล\n" + "\n".join(urls)) if urls else "",
                                        " ".join("#" + t.replace(" ", "") for t in tags[:3]) + " #Shorts"] if x)
         return {"package": {"title": full if len(full) <= 100 else got["title"].strip()[:100], "caption": text[:4900], "tags": list(dict.fromkeys(tags))[:15]}}

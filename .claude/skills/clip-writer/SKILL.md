@@ -10,7 +10,7 @@ You write one file, `EPDIR/script.json`. The director decides pictures later; yo
 1. `blocky/series/<series>/bible.json`: the plan for this episode, `story_rules`, characters.
 2. `blocky/series/<series>/channel.json`: `voices` (who may speak), `signature` (the show's sound), `gates` (rules a machine checks).
 3. `EPDIR/facts.json` if it exists. You may only state facts listed there. `caution` in it corrects the plan: follow it where the two differ.
-4. The previous one or two `script.json` files of the series, for continuity. Never reuse their jokes or hook sentence.
+4. The previous one or two `script.json` files of the series, for continuity (none if `channel.json` has `standalone`). Never reuse their jokes or hook sentence.
 5. `EPDIR/review.json` if you are revising. Fix every item in `fixes`, change nothing else.
 
 ## Shape
@@ -21,7 +21,7 @@ You write one file, `EPDIR/script.json`. The director decides pictures later; yo
 | 8–15 | setup | who, where, why this person would believe it |
 | 15–42 | escalate | three steps, each clearly worse than the last |
 | 42–52 | twist | makes the viewer re-read the beginning |
-| 52–62 | cliff | the lesson, then a new question that the next episode answers |
+| 52–62 | cliff | the lesson, then a new question that the next episode answers (stories that stand alone: see below) |
 
 - 16–20 lines. One idea per line, 5–11 Thai words. All speech together about 48–54 seconds after speed-up (roughly 700–860 Thai characters).
 - Every line must be easy to say aloud. No Latin letters, digits, brackets or emoji in `text`: write numbers as Thai words (1441 → หนึ่งสี่สี่หนึ่ง). Digits belong in `on_screen`.
@@ -44,6 +44,11 @@ The people of Block Town act the case out; the crook of the show plays the con m
 - Explain why sensible people believed it. That is the interesting part, and it protects the victims' dignity. Where people died or lost everything, one quiet line, no joke.
 - The twist is how it really ended or how it was really found out.
 - The warning line points to a fact of kind `advice` and tells viewers what to do today.
+
+## If the stories stand alone (`channel.json` has `standalone`)
+- `title` is `"<show> : <name>"`, no number. Line 1 reads the show name and the name of the story, without "ตอน".
+- Never mention another video, an earlier story or a next one, in speech, on screen or in `end_tease`. A person who sees this channel for the first time must understand every character from this story alone.
+- The beat `cliff` still exists, but it closes the story: the warning, what to do, then one question that viewers can answer in a comment (the bible's `cliff` suggests one). `end_tease` is that question in at most 6 words.
 
 ## File
 ```json

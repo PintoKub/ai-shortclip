@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT / "blocky"))
 from pipeline import agents, audio, timeline, validate  # noqa: E402
 
 OLD = ROOT / "blocky/series/huss-town/ep1"
-SCAM = ROOT / "blocky/series/scam-town"
+SCAM = ROOT / "blocky/series/scam-pilot"
+REAL = ROOT / "blocky/series/scam-town"
 VOCAB = json.loads((ROOT / "blocky/vocab.json").read_text())
 CHANNEL = json.loads((SCAM / "channel.json").read_text())
+REAL_CHANNEL = json.loads((REAL / "channel.json").read_text())
 FACTS = json.loads((SCAM / "ep1/facts.json").read_text())
 
 
@@ -56,13 +58,12 @@ class RealCaseTests(unittest.TestCase):
         {"id": "f1", "kind": "case", "claim": "a", "url": "https://www.news.example.co.uk/1"}, {"id": "f2", "kind": "case", "claim": "b", "url": "https://police.example.in/2"},
         {"id": "f3", "kind": "advice", "claim": "c", "url": "https://gov.example.th/3"}]}
 
-    def problems(self, facts=None, early=("f1",), late=("f2", "f3"), episode=3):
+    def problems(self, facts=None, early=("f1",), late=("f2", "f3"), channel=REAL_CHANNEL):
         script, shots = scam()
-        script["episode"] = episode
         for l in script["lines"]:
             l.pop("facts", None)
         script["lines"][3]["facts"], script["lines"][-2]["facts"] = list(early), list(late)
-        return " | ".join(validate.channel_rules(script, shots, CHANNEL, facts or self.FACTS))
+        return " | ".join(validate.channel_rules(script, shots, channel, facts or self.FACTS))
 
     def test_a_told_and_sourced_case_passes(self):
         self.assertEqual(self.problems(), "")
@@ -79,12 +80,23 @@ class RealCaseTests(unittest.TestCase):
         self.assertIn("kind advice", self.problems(late=("f2",)))
         self.assertIn("where and year", self.problems({**self.FACTS, "case": {}}))
 
-    def test_earlier_episodes_keep_their_own_rules(self):
-        self.assertEqual(self.problems(facts=FACTS, late=("f2",), episode=2), "")
+    def test_other_channels_keep_their_own_rules(self):
+        self.assertEqual(self.problems(facts=FACTS, late=("f2",), channel=CHANNEL), "")
+
+    def test_every_story_stands_alone(self):
+        script, show = scam()[0], REAL_CHANNEL["channel"]
+        script.update(title=f"{show} : ห้าดาวหมดตัว", title_options=["ก", "ข", "ค"], end_tease="คุณจะเชื่อไหม")
+        script["lines"][0]["on_screen"] = ""
+        script["lines"][0]["text"], script["lines"][-1]["text"] = f"{show} ห้าดาวหมดตัว", "หน้าตาแบบนี้ คุณจะเชื่อไหม"
+        self.assertEqual(validate.standalone_problems(script, show), [])
+        for where, text in (("title", f"{show} EP.3 : ห้าดาว"), ("end_tease", "ตอนหน้าใครโดน")):
+            self.assertTrue(validate.standalone_problems({**script, where: text}, show), text)
+        script["lines"][-1]["text"] = "คดีหน้า หอเหล็กจะขายสองรอบได้ยังไง"
+        self.assertIn("another episode", validate.standalone_problems(script, show)[0])
 
     def test_every_planned_case_can_be_looked_up(self):
-        bible = json.loads((SCAM / "bible.json").read_text())
-        for e in bible["episodes"][CHANNEL["gates"]["real_cases_from"] - 1:]:
+        bible = json.loads((REAL / "bible.json").read_text())
+        for e in bible["episodes"]:
             self.assertTrue(e["case"]["where"] and e["case"]["year"] and e["case"]["status"], e["title"])
             self.assertGreaterEqual(len({validate.site(u) for u in e["case"]["sources"]}), 2, e["title"])
 

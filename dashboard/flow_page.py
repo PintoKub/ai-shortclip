@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -46,6 +47,11 @@ def _beats(d: Path) -> list[dict]:
     return out
 
 
+def _plain(channel: dict, data):
+    """A channel whose stories stand alone has no episodes: say "story n" to the owner."""
+    return json.loads(re.sub(r"EP\.(?=\d)", "เรื่องที่ ", json.dumps(data, ensure_ascii=False))) if channel.get("standalone") else data
+
+
 def state(slug: str) -> dict:
     d = series_dir(slug)
     pilot = autopilot.Autopilot(d, ROOT)
@@ -69,7 +75,7 @@ def state(slug: str) -> dict:
         eps.append(row)
     acc = pilot.hands.acc
     yt = acc.status()["youtube"]
-    return {"slug": slug, "title": bible.get("title") or slug, "note": bible.get("logline", ""), "now": now, "running": autopilot.is_running(d),
+    return _plain(pilot.channel, {"slug": slug, "standalone": bool(pilot.channel.get("standalone")), "title": bible.get("title") or slug, "note": bible.get("logline", ""), "now": now, "running": autopilot.is_running(d),
             "paused": s["paused"], "config": s["config"], "spent": round(sum(x["usd"] for x in s["spend"] if x["t"] > now - 30 * 86400), 2),
             "episodes": eps, "analysis": s["analysis"], "events": _events(d), "mistakes": bs._load(d / "loop/mistakes.json", []),
             "playbook": {"version": pb["version"], "knobs": pb["knobs"], "rules": playbook.active_rules(pb), "experiment": pb["experiment"],
@@ -77,7 +83,7 @@ def state(slug: str) -> dict:
             "knob_text": {k: v["options"] for k, v in playbook.KNOBS.items()}, "metric_text": learn.METRIC_TH, "target": learn.TARGET,
             "need": {"baseline": learn.BASELINE, "test": learn.TEST, "min_views": learn.MIN_VIEWS},
             "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or "", "id": yt["account"].get("id") or ""},
-            "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]}
+            "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]})
 
 
 ROLES = ("research", "writer", "critic", "director", "look", "packager", "thumbnail", "analyst")  # the agents of this loop
@@ -151,6 +157,6 @@ def act(slug: str, what: str, body: dict) -> dict:
         yt = autopilot.Autopilot(d, ROOT).hands.acc.status()["youtube"]
         kw = {"channel_id": yt["connected"] and yt["account"].get("id"), "channel_name": yt["account"].get("name") or ""}
     try:
-        return {"ok": True, "msg": autopilot.command(d, what, ep, **kw)}
+        return _plain(autopilot.Autopilot(d, ROOT).channel, {"ok": True, "msg": autopilot.command(d, what, ep, **kw)})
     except (ValueError, TypeError) as exc:
         raise bs.StudioError(str(exc)) from exc

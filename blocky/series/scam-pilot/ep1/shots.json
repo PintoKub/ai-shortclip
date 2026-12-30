@@ -1,4 +1,4 @@
-{"series": "scam-town", "episode": 1,
+{"series": "scam-pilot", "episode": 1,
 "cover": {"line": "l11", "at": 0.8, "text": ["พัสดุ", "ไม่ได้สั่ง"]},
 "shots": [
 {"line":"l01","text_style":"title","cam":{"from":[0.8,1.7,3.6],"look":[0.5,1.55,0],"from2":[0.7,1.7,3.1],"look2":[0.5,1.55,0],"fov":50},"world":{"set":"home","light":"day","door":"closed","music":"bounce"},"cast":[{"id":"ch1","pos":[0.5,0,0],"face":0,"act":"scroll","mood":"shock"}]},

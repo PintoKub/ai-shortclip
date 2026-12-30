@@ -24,12 +24,13 @@ def read_json(path: Path):
         raise ValidationError(f"invalid JSON {path}: {exc}") from exc
 
 
-def validate_script(data: dict, series: str, number: int, lines_range: tuple[int, int] = (15, 21)) -> dict:
+def validate_script(data: dict, series: str, number: int, lines_range: tuple[int, int] = (15, 21),
+                    numbered: bool = True) -> dict:
     require(isinstance(data, dict), "script must be an object")
     require(data.get("series") == series, f"series must be {series}")
     require(int(data.get("episode", -1)) == number, f"episode must be {number}")
     require(isinstance(data.get("title"), str) and data["title"].strip(), "title missing")
-    require(f"EP.{number}" in data["title"], "title must contain EP.<n>")
+    require(not numbered or f"EP.{number}" in data["title"], "title must contain EP.<n>")
     require(len(data.get("title_options", [])) == 3, "exactly 3 title_options required")
     require(data.get("hook_type") in {"countdown", "forbidden", "midscene", "lie"}, "invalid hook_type")
     lines = data.get("lines")

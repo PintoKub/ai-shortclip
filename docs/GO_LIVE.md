@@ -39,7 +39,7 @@ Way A: use the Python the live dashboard already uses instead of a new `.venv`.
 Also needed: Python 3.11+, Node 22+, `ffmpeg`, `claude` (logged in, or a key in `.env`), and Playwright for Node with its Chromium
 (`npm i -g playwright@1.63 && npx playwright install --with-deps chromium`, with `NODE_PATH="$(npm root -g)"` in the service's environment).
 A processor without AVX2 (before about 2013) works, but needs more than a minute per second of speech, so about an hour or more per new episode.
-Lines already recorded in `ep*/takes/` are used as they are, so EP.1 and EP.2 of `scam-town` need no voice work.
+Lines already recorded in `ep*/takes/` are used as they are, so the two clips in `scam-pilot` need no voice work.
 If `python3 -m venv` fails for lack of `python3-venv`, use `uv venv` and `uv pip install` instead.
 The voice setup needs Python 3.10–3.12 or `uv`. Debian's own Python may be newer: then use `uv`.
 
@@ -47,7 +47,7 @@ The voice setup needs Python 3.10–3.12 or `uv`. Debian's own Python may be new
 ```bash
 .venv/bin/python -m unittest discover -s tests
 .venv/bin/python blocky/pipeline/voices.py say ton "ทดสอบเสียง" /tmp/ton.wav
-.venv/bin/python blocky/make.py check blocky/series/scam-town/ep2
+.venv/bin/python blocky/make.py check blocky/series/scam-pilot/ep2
 node -e 'require("playwright").chromium.launch().then(b => b.close()).then(() => console.log("browser ok"))'
 ```
 Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api/health` answers and `/flow` opens after login.
@@ -63,4 +63,4 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
    Connect (tab ⑤ บัญชีโพสต์) for a new channel, or if `/flow` says that the login or the statistics permission is missing.
    Google asks which account and channel: choose the one this series posts to.
 2. `/flow` → ▶. After a restart the loop comes back by itself.
-3. EP.1 and EP.2 of `scam-town` were approved elsewhere, so the loop builds them again here and asks once more before it schedules them.
+3. `scam-town` tells real cases only, each story alone, without numbers. `scam-pilot` holds the two older fictional clips: do not start its loop.

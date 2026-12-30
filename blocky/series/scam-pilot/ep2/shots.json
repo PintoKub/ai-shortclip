@@ -1,4 +1,4 @@
-{"series": "scam-town", "episode": 2,
+{"series": "scam-pilot", "episode": 2,
 "cover": {"line": "l16", "at": 0.8, "text": ["ขายบัญชี", "ได้พันห้า"]},
 "shots": [
 {"line":"l01","text_style":"title","cam":{"from":[-1.3,1.7,1.2],"look":[-1.6,1.25,-2.6],"from2":[-1.35,1.65,0.6],"look2":[-1.6,1.25,-2.6],"fov":50},"world":{"set":"home","light":"day","music":"bounce"},"cast":[{"id":"ch2","pos":[-1.6,0.05,-2.55],"face":0,"act":"sit","mood":"happy","hold":"cash"}]},

@@ -84,6 +84,17 @@ def case_problems(script: dict, facts: dict) -> list[str]:
     return p
 
 
+SERIAL = re.compile(r"EP\s*\.?\s*[0-9๐-๙]|(ตอน|คดี|เรื่อง)(ต่อไป|หน้า(?!ตา|ร้อน|ฝน|หนาว|ที่)|ที่แล้ว|ก่อนหน้า)|ตอนที่\s*([0-9๐-๙]|หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ)", re.I)
+
+
+def standalone_problems(script: dict, show: str) -> list[str]:
+    """Every story of this channel stands alone: no numbers, nothing about another video."""
+    p = [] if re.fullmatch(re.escape(show) + r" : \S.*", script["title"]) else [f'script: title must be "{show} : <name>", without a number']
+    said = [("title", script["title"]), ("end_tease", script.get("end_tease", "")), *(("title_options", t) for t in script["title_options"])]
+    said += [(l["id"], f"{l['text']} | {l.get('on_screen', '')}") for l in script["lines"]]
+    return p + [f"script: {where} points to another episode ({m[0]}): every story here stands alone" for where, text in said if (m := SERIAL.search(text))]
+
+
 def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) -> list[str]:
     """Rules a channel switches on in channel.json → "gates"."""
     g, p = channel.get("gates") or {}, []
@@ -116,13 +127,15 @@ def check(script: dict, shots: dict, series: str, number: int, channel: dict | N
     channel, knobs = channel or {}, knobs or {}
     problems = []
     try:
-        validate_script(script, series, number, playbook.LIMITS[knobs.get("length", "60")]["lines"])
+        validate_script(script, series, number, playbook.LIMITS[knobs.get("length", "60")]["lines"], not channel.get("standalone"))
     except ValidationError as exc:
         problems.append(f"script: {exc}")
         return problems
     if any(line.get("sig", line.get("huss", 0)) not in range(0, 7) for line in script["lines"]):
         problems.append("script: sig (signature sound) must be 0–6 per line")
     problems += channel_rules(script, shots, channel, facts)
+    if channel.get("standalone"):
+        problems += standalone_problems(script, channel.get("channel", ""))
     problems += playbook.knob_problems(script, knobs, channel.get("channel", ""))
     if shots is None:  # the writer's turn: there are no shots yet
         return problems
