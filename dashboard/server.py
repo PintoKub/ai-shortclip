@@ -1096,6 +1096,9 @@ def main():
         print(f"First run: dashboard password generated and saved to {PASS_FILE}\n  password: {generated}", flush=True)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"ShortClip dashboard: http://{args.host}:{args.port} db={DB_PATH}", flush=True)
+    from dashboard import flow_page
+    for name in flow_page.resume_loops():
+        print(f"autopilot resumed: {name}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

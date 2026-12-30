@@ -59,6 +59,20 @@ class FlowPageTests(unittest.TestCase):
         flow_page.act("demo", "cover", {"ep": "1", "pick": 3})
         self.assertEqual((flow_page.state("demo")["episodes"][0]["covers"]["pick"], (d / "out/cover.png").read_bytes()), (3, b"3"))
 
+    def test_a_started_loop_comes_back_after_a_restart(self):
+        with mock.patch.dict(os.environ), mock.patch.object(flow_page.subprocess, "Popen") as popen:
+            os.environ.pop("SHORTCLIP_DASH_NOLAUNCH")
+            self.assertEqual(flow_page.resume_loops(), [])  # never started: nothing runs, nothing is spent
+            flow_page.act("demo", "start", {})
+            self.assertEqual(flow_page.resume_loops(), ["demo"])
+            self.assertEqual(popen.call_args.args[0][-2:], ["run", "demo"])
+            with runner_lock(self.p.sdir):
+                self.assertEqual(flow_page.resume_loops(), [])
+
+    def test_the_channel_name_is_shown(self):
+        with mock.patch("shortclip.publish.Accounts.status", lambda s: {"youtube": {"connected": True, "account": {"name": "ช่อง"}}}):
+            self.assertEqual(flow_page.state("demo")["youtube"]["account"], "ช่อง")
+
     def test_bad_requests(self):
         for slug in ("../demo", "", "nope"):
             with self.assertRaises(bs.StudioError):

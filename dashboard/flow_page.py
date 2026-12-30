@@ -76,7 +76,7 @@ def state(slug: str) -> dict:
                          "tested": pb["tested"], "history": pb["history"][-40:][::-1]},
             "knob_text": {k: v["options"] for k, v in playbook.KNOBS.items()}, "metric_text": learn.METRIC_TH, "target": learn.TARGET,
             "need": {"baseline": learn.BASELINE, "test": learn.TEST, "min_views": learn.MIN_VIEWS},
-            "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("title") or ""},
+            "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or ""},
             "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]}
 
 
@@ -112,6 +112,25 @@ def models_act(body: dict, root: Path = ROOT) -> dict:
     return {"ok": True, "msg": "บันทึกแล้ว"}
 
 
+def _launch(d: Path) -> None:
+    with (d / "loop/runner.log").open("a") as log:
+        subprocess.Popen([sys.executable, "-u", str(ROOT / "blocky/autopilot.py"), "run", d.name], cwd=ROOT, env=os.environ.copy(),
+                         start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+
+
+def resume_loops() -> list[str]:
+    """When the dashboard starts: bring back the loops the owner had started (a reboot or a service restart ends them)."""
+    if os.environ.get("SHORTCLIP_DASH_NOLAUNCH"):
+        return []
+    out = []
+    for f in sorted(bs.SERIES.glob("*/loop/state.json")):
+        d = f.parents[1]
+        if bs.SLUG.match(d.name) and (d / "channel.json").exists() and autopilot.Store(d).read().get("started") and not autopilot.is_running(d):
+            _launch(d)
+            out.append(d.name)
+    return out
+
+
 def act(slug: str, what: str, body: dict) -> dict:
     d = series_dir(slug)
     if what == "start":
@@ -120,9 +139,9 @@ def act(slug: str, what: str, body: dict) -> dict:
         if os.environ.get("SHORTCLIP_DASH_NOLAUNCH"):
             return {"ok": True, "dry_run": True}
         autopilot.command(d, "resume")
-        with (d / "loop/runner.log").open("a") as log:
-            subprocess.Popen([sys.executable, "-u", str(ROOT / "blocky/autopilot.py"), "run", slug], cwd=ROOT, env=os.environ.copy(),
-                             start_new_session=True, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+        with autopilot.Store(d).edit() as s:
+            s["started"] = True
+        _launch(d)
         return {"ok": True}
     if what not in COMMANDS:
         raise bs.StudioError("not found")
