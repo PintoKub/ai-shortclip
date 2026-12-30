@@ -98,8 +98,8 @@ script + a shot list in a fixed vocabulary, and a deterministic Three.js engine 
 costs nothing. See [`blocky/README.md`](blocky/README.md) and the channel plan in
 [`blocky/series/huss-town/CHANNEL.md`](blocky/series/huss-town/CHANNEL.md).
 
-Control it from the web at **`/blocky` (Blocky Studio)** in the dashboard: start episodes, approve scripts, render,
-and watch each agent work live (desks with speech bubbles, live frames from every renderer, an activity feed).
+Control it from the web page **Autopilot** (`/` of the dashboard): the schedule, what waits for you, every story's progress,
+and each agent at work live (desks with speech bubbles, live frames from every renderer, a log per agent).
 
 ```bash
 python3 blocky/make.py build blocky/series/huss-town/ep1 --force   # renders EP.1 → blocky/series/huss-town/ep1/out/draft.mp4

@@ -60,14 +60,14 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
 
 ## 5. The owner's part, in the browser
 1. `/flow` shows the connected YouTube channel. Press "ใช้ช่องนี้" if it is the right one: nothing is uploaded before that.
-   Connect (tab ⑤ บัญชีโพสต์) for a new channel, or if `/flow` says that the login or the statistics permission is missing.
+   Press "เชื่อมบัญชี" there for a new channel, or if `/flow` says that the login or the statistics permission is missing.
    Google asks which account and channel: choose the one this series posts to.
 2. `/flow` → ▶. After a restart the loop comes back by itself.
 3. `scam-town` tells real cases only, each story alone, without numbers. `scam-pilot` holds the two older fictional clips: do not start its loop.
 
 ## หน้าเว็บ
 
-`/` คือ Autopilot (หน้าหลัก, `/flow` ยังใช้ได้) · `/blocky` คือห้องทำงานสด ตามเรื่องที่ลูปกำลังทำให้เอง · `/old` คือแดชบอร์ดเดิม (บัญชีโพสต์อยู่ที่ `/old#accounts`)
+`/` คือ Autopilot หน้าเดียว (ที่อยู่เดิม `/flow` กับ `/blocky` พามาที่นี่) เชื่อม YouTube ได้ในหน้านี้ แดชบอร์ดระบบ 2D เปิดด้วย `SHORTCLIP_OLD_DASHBOARD=1` ที่ `/old`
 
 ## ตารางโพสต์
 

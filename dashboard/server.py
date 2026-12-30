@@ -36,7 +36,6 @@ if str(ROOT) not in sys.path:  # the service starts in dashboard/'s parent but r
     sys.path.insert(0, str(ROOT))
 DB_PATH = Path(os.environ.get("SHORTCLIP_DB", ROOT / "db/shortclip.db"))
 HTML = Path(__file__).with_name("index.html")
-BLOCKY_HTML = Path(__file__).with_name("blocky.html")
 FLOW_HTML = Path(__file__).with_name("flow.html")
 LOGIN_HTML = Path(__file__).with_name("login.html")
 PASS_FILE = Path(os.environ.get("SHORTCLIP_DASH_PASS", ROOT / ".dashboard_pass"))
@@ -582,7 +581,7 @@ class Handler(BaseHTTPRequestHandler):
         body = (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                 f"<title>{name}</title><body style='background:#0b0e14;color:#e8edf5;font:17px system-ui;padding:40px'>"
                 f"<h2>{'✓' if ok else '✗'} {name}</h2><p>{_html.escape(msg)[:400]}</p>"
-                f"<p><a style='color:#73a7ff' href='/old#accounts'>กลับไปหน้า dashboard</a></p>").encode()
+                f"<p><a style='color:#73a7ff' href='/'>กลับไปหน้า dashboard</a></p>").encode()
         self.send_response(200 if ok else 400)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -813,7 +812,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.json_response({"error": "forbidden"}, 403)
                 return self.media(str(found), allow_public=True)
             if path in ("/app.js", "/app.css", "/publish.js", "/bible_edit.js", "/edit_stages.js", "/thumbs.js",
-                        "/studio.js", "/studio.css", "/flow.js", "/flow.css") and self.authed():
+                        "/live.js", "/studio.css", "/flow.js", "/flow.css") and self.authed():
                 f = Path(__file__).with_name(path.lstrip("/"))
                 raw = f.read_bytes()
                 self.send_response(200)
@@ -830,12 +829,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json_response({"error": "login required"}, 401)
             if path == "/":  # the page the owner uses every day
                 return self.file_response(FLOW_HTML)
-            if path == "/old":
+            if path == "/old" and os.environ.get("SHORTCLIP_OLD_DASHBOARD"):  # the 2D system's pages, off unless asked for
                 return self.file_response(HTML)
-            if path == "/blocky":
-                return self.file_response(BLOCKY_HTML)
-            if path == "/flow":
-                return self.file_response(FLOW_HTML)
+            if path in ("/blocky", "/flow", "/old"):  # addresses of earlier versions
+                return self.redirect("/")
             if path == "/api/flow/models":
                 from dashboard import flow_page
                 return self.json_response(flow_page.models())
@@ -980,7 +977,7 @@ class Handler(BaseHTTPRequestHandler):
                 return bs.send_file(self, ROOT / "blocky/engine/fonts" / name)
             if path == "/api/blocky/series":
                 from dashboard import flow_page
-                return self.json_response(flow_page.with_loop(bs.list_series()))
+                return self.json_response(flow_page.channels())
             s, e = q.get("s", ""), int(q.get("e") or 0)
             if path == "/api/blocky/ep":
                 return self.json_response(bs.episode(s, e))

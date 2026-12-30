@@ -64,3 +64,18 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin:
 .days { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .day { min-width: 44px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; margin-right: 4px; }
 .day[aria-pressed="true"] { background: var(--lime); color: #14102b; border-color: var(--lime); font-weight: 700; }
+.stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.story { display: flex; flex-direction: column; gap: 6px; text-align: left; font: inherit; color: var(--text); background: var(--panel2); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+.story.running { border-color: var(--lime); } .story.human { border-color: var(--yellow); } .story.stuck { border-color: var(--red); }
+.story[aria-pressed="true"] { outline: 3px solid var(--cyan); outline-offset: 1px; }
+.story .muted { font-size: 13px; }
+.dots { display: flex; gap: 4px; } .dots i { flex: 1; height: 7px; border-radius: 4px; background: #0e0c1e; }
+.dots .ok { background: var(--green); } .dots .at { background: var(--cyan); } .dots .running { background: var(--lime); } .dots .human { background: var(--yellow); } .dots .stuck { background: var(--red); }
+.livehead { margin-bottom: 64px; flex-wrap: wrap; }
+.desk { font: inherit; color: var(--text); cursor: pointer; }
+.desk[aria-pressed="true"] { outline: 3px solid var(--cyan); outline-offset: 1px; }
+.live2 { margin: 18px 0; } .live2 .monitor { max-width: 560px; }
+#feedHead { justify-content: flex-start; flex-wrap: wrap; } #feedHead h3 { margin: 0; } #feedHead .btn { margin-left: auto; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
+.ytrow { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; } .ytrow input { flex: 1 1 260px; }
+header.top form { margin: 0; }

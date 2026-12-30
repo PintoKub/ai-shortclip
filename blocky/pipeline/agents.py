@@ -7,8 +7,10 @@ so that no agent can approve its own work by just saying so.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -70,6 +72,8 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
         name, env = providers.launch(model, process_env(require_key=False))
     except providers.ProviderError as exc:
         raise AgentError(str(exc)) from exc
+    # `python3` must be the one that has the libraries: else an agent's own check fails and it spends turns finding out why
+    env["PATH"] = os.pathsep.join([str(Path(sys.executable).parent), env.get("PATH") or os.defpath])
     cmd = ["claude", "-p", prompt, "--allowedTools", tools, "--model", name, "--max-turns", str(turns),
            "--output-format", "stream-json", "--verbose", "--strict-mcp-config"]
     priced = (providers.spec_of(model) or {}).get("price_in") is not None

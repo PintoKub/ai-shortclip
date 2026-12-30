@@ -1,4 +1,5 @@
 {
+ "archived": true,
  "channel": "ฮึสป่วนเมือง",
  "voice": {"engine": "gtranslate", "lang": "th", "speed": 1.48},
  "voice_note": "gtranslate/edge have no commercial licence. Switch voice.engine to 'gcloud' (needs GOOGLE_TTS_API_KEY) before monetising.",

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Autopilot · AI ShortClip</title>
+<title>Autopilot</title>
 <link rel="stylesheet" href="/studio.css">
 <link rel="stylesheet" href="/flow.css">
 </head>
@@ -13,12 +13,18 @@
   <select id="seriesSel" aria-label="ช่อง"></select>
   <div class="grow"></div>
   <span id="liveDot" class="live off">●</span>
-  <a class="ghost" href="/blocky">🎬 ดูการทำงานสด</a>
-  <a class="ghost" href="/old">แดชบอร์ดเดิม</a>
+  <form method="post" action="/logout"><button class="ghost linkish">ออกจากระบบ</button></form>
 </header>
 <main class="flow">
   <section class="card control" id="control"></section>
   <section class="card inbox hidden" id="inbox"></section>
+  <section class="card hidden" id="yt"></section>
+  <section class="card" id="livebox"><div class="floorhead"><h2>ความคืบหน้าแต่ละเรื่อง</h2><button class="btn hidden" id="followBtn">กลับไปดูงานที่กำลังทำ</button></div>
+    <div id="stories" class="stories"></div>
+    <div id="liveHead" class="floorhead livehead"></div>
+    <div id="desks" class="desks"></div>
+    <div class="two live2"><div><div id="monitor" class="monitor"></div></div><div><div id="feedHead" class="floorhead"></div><ol id="feed" class="feed"></ol></div></div>
+    <div id="more"></div></section>
   <section class="card" id="schedule"></section>
   <section class="card"><h2>วงจรของช่อง</h2><div class="scroll" id="graph" tabindex="0" role="group" aria-label="กราฟขั้นตอน"></div></section>
   <section class="card" id="results"></section>
@@ -32,5 +38,6 @@
 <div id="tip" class="tip hidden" role="status"></div>
 <div id="toast" class="toast"></div>
 <script src="/flow.js"></script>
+<script src="/live.js"></script>
 </body>
 </html>

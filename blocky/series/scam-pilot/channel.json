@@ -1,4 +1,5 @@
 {
+ "archived": true,
  "channel": "เมืองนี้โจรเยอะ",
  "voice": {"engine": "local", "voice": "ton", "speed": 1.0},
  "voices": {

@@ -82,7 +82,7 @@ def state(slug: str) -> dict:
                          "tested": pb["tested"], "history": pb["history"][-40:][::-1]},
             "knob_text": {k: v["options"] for k, v in playbook.KNOBS.items()}, "metric_text": learn.METRIC_TH, "target": learn.TARGET,
             "need": {"baseline": learn.BASELINE, "test": learn.TEST, "min_views": learn.MIN_VIEWS},
-            "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or "", "id": yt["account"].get("id") or ""},
+            "youtube": {"connected": yt["connected"], "app": bool(yt.get("app_configured")), "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or "", "id": yt["account"].get("id") or ""},
             "calendar": pilot.calendar(), "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]})
 
 
@@ -118,22 +118,9 @@ def models_act(body: dict, root: Path = ROOT) -> dict:
     return {"ok": True, "msg": "บันทึกแล้ว"}
 
 
-STEP_TH = {"plan": "วางแผน", "research": "ค้นข้อมูล", "write": "เขียนบท", "ok_script": "บท", "build": "สร้างคลิป", "package": "ตั้งชื่อและทำปก", "ok_clip": "คลิป",
-           "publish": "อัปขึ้น YouTube", "live": "ตรวจการเผยแพร่", "measure": "อ่านสถิติ"}
-
-
-def with_loop(series: list[dict]) -> list[dict]:
-    """Tells the Studio which story each loop works on, so its page can follow along."""
-    for s in series:
-        d = bs.SERIES / s["slug"]
-        st = bs._load(d / "loop/state.json", {}) or {}
-        on = autopilot.is_running(d)
-        now = [(int(n), e) for n, e in (st.get("episodes") or {}).items() if on and e.get("status") == "running"]
-        s["standalone"] = bool((bs._load(d / "channel.json", {}) or {}).get("standalone"))
-        s["loop"] = {"on": on, "paused": st.get("paused", ""), "ep": now[0][0] if now else None,
-                     "step": STEP_TH.get(now[0][1]["node"], "") if now else "",
-                     "waiting": sum(e.get("status") in ("human", "stuck") for e in (st.get("episodes") or {}).values())}
-    return series
+def channels() -> list[dict]:
+    """What the page offers: every series that is not put away ("archived": true in channel.json; its files stay)."""
+    return [s for s in bs.list_series() if not (bs._load(bs.SERIES / s["slug"] / "channel.json", {}) or {}).get("archived")]
 
 
 def _launch(d: Path) -> None:

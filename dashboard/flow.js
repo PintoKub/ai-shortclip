@@ -71,8 +71,8 @@ function control() {
     <div>${on ? `<button class="btn" data-act="pause">⏸ พัก</button>` : `<button class="btn primary" data-start="1">▶ ${D.running ? "เดินต่อ" : "เริ่มวงจร"}</button>`}</div>
     <div><label for="mode">คุณตรวจเมื่อไร</label><select id="mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === c.mode ? " selected" : ""}>${v}</option>`).join("")}</select></div>
     <div><label for="usd">งบ Claude ต่อ 30 วัน ($)</label><input id="usd" type="number" min="1" max="1000" value="${+c.month_usd}"><div class="meter"><i style="width:${Math.min(100, (100 * D.spent) / c.month_usd)}%"></i></div><span class="muted">ใช้ไป $${D.spent.toFixed(2)}</span></div>
-    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<a class="ghost" href="/old#accounts">ยังไม่ได้เชื่อม</a>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
-    ${now ? `<div class="banner now">⚙ กำลังทำ ${EP()}${now.n} ${esc(now.title)} · ${esc(N[now.node]?.[2] || "")}${mins(now.started)} <a class="ghost" href="/blocky">ดูสด</a></div>` : ""}
+    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<button class="btn" data-yt="open">เชื่อมบัญชี</button>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? `<div><button class="linkish" data-yt="open">เชื่อมใหม่</button></div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
+    ${now ? `<div class="banner now">⚙ กำลังทำ ${EP()}${now.n} ${esc(now.title)} · ${esc(N[now.node]?.[2] || "")}${mins(now.started)}</div>` : ""}
     ${D.paused ? `<div class="banner">พักอยู่: ${esc(D.paused)}</div>` : ""}`;
 }
 function inbox() {
@@ -183,6 +183,29 @@ async function modelAct(b) {
   catch (e) { toast(e.message, true); b.disabled = false; b.textContent = text; }
 }
 
+// ---------------------------------------------------------------- the YouTube login
+const YT = { url: "", open: false };
+function ytBox() {
+  const el = $("#yt"); el.classList.toggle("hidden", !YT.open); if (!YT.open) return;
+  el.innerHTML = `<div class="floorhead"><h2>เชื่อมบัญชี YouTube</h2><button class="btn" data-yt="close">ปิด</button></div>` + (YT.url
+    ? `<ol><li><a class="ghost" target="_blank" rel="noopener" href="${esc(YT.url)}">เปิดหน้าอนุญาตของ Google ↗</a> เลือกบัญชีและช่องที่จะโพสต์ แล้วกดอนุญาต</li><li>หน้าสุดท้ายจะเปิดไม่ได้ (localhost) ซึ่งถูกแล้ว ให้คัดลอกลิงก์ทั้งบรรทัดจากแถบที่อยู่มาวางที่นี่</li></ol>
+      <div class="ytrow"><input id="ytUrl" aria-label="ลิงก์จากแถบที่อยู่" placeholder="http://localhost:1/?state=…" autocomplete="off"><button class="btn ok" data-yt="finish">ยืนยัน</button></div>`
+    : `${D.youtube.app ? "" : `<p class="muted">ใส่ Google client ของคุณก่อน (Google Cloud → Clients → Desktop app)</p><div class="ytrow"><input id="ytId" aria-label="Client ID" placeholder="Client ID" autocomplete="off"><input id="ytSecret" type="password" aria-label="Client secret" placeholder="Client secret" autocomplete="new-password"></div>`}
+      <p class="muted">${D.youtube.connected ? "ล็อกอินเดิมใช้ได้จนกว่าจะเชื่อมใหม่เสร็จ" : "ต้องเชื่อมก่อน ระบบจึงจะอัปคลิปได้"}</p><button class="btn primary" data-yt="connect">เชื่อมกับ Google</button>`);
+  el.scrollIntoView({ block: "nearest" });
+}
+async function ytAct(what) {
+  if (what === "open" || what === "close") { YT.open = what === "open"; YT.url = ""; return ytBox(); }
+  try {
+    if (what === "connect") {
+      if (!D.youtube.app) await call("/api/publish/youtube/app", { client_id: $("#ytId").value.trim(), client_secret: $("#ytSecret").value.trim() });
+      YT.url = (await call("/api/publish/youtube/connect", {})).auth_url || "";
+      if (!YT.url) throw Error("ไม่ได้ลิงก์จาก Google ลองอีกครั้ง");
+    } else { await call("/api/publish/youtube/finish", { pasted_url: $("#ytUrl").value.trim() }); YT.open = false; toast("เชื่อม YouTube แล้ว"); await refresh(); }
+    ytBox();
+  } catch (e) { toast(e.message, true); }
+}
+
 // ---------------------------------------------------------------- wiring
 function put(id, html) { // repaint only what changed, never under the owner's hands (video playing, note being typed)
   const el = $("#" + id);
@@ -196,6 +219,7 @@ async function refresh() { try { D = await call("/api/flow/state?s=" + encodeURI
 async function send(act, body = {}) { try { const r = await call("/api/flow/" + act, { s: slug, ...body }); toast(r.msg || "ได้แล้ว"); last = {}; document.activeElement?.blur?.(); document.querySelectorAll("#inbox textarea").forEach((t) => (t.value = "")); await refresh(); } catch (e) { toast(e.message, true); } }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b || !D) return;
+  if (b.dataset.yt) return ytAct(b.dataset.yt);
   if (b.dataset.model) return modelAct(b);
   if (b.dataset.rule) return confirm("ลบกฎนี้?") && send("drop_rule", { rule: b.dataset.rule });
   if (b.dataset.start) return confirm(`เริ่มวงจร? แต่ละตอนใช้เงิน Claude ประมาณ $4 และหยุดเองเมื่อครบ $${D.config.month_usd} ใน 30 วัน`) && (D.running ? send("resume") : send("start"));
@@ -240,12 +264,12 @@ function hover(ev) {
 }
 document.addEventListener("pointermove", hover);
 document.addEventListener("click", (e) => { const h = e.target.closest?.('[data-hit="eps"]'); if (h?.dataset.n) { pick = +h.dataset.n; put("results", results()); } });
-if (/^#accounts/.test(location.hash)) location.replace("/old" + location.hash); // old links
 (async () => {
   try {
     const list = await call("/api/blocky/series"), want = new URLSearchParams(location.hash.slice(1)).get("s");
     slug = list.find((s) => s.slug === want)?.slug || list.find((s) => s.slug === "scam-town")?.slug || list[0]?.slug;
     $("#seriesSel").innerHTML = list.map((s) => `<option value="${esc(s.slug)}"${s.slug === slug ? " selected" : ""}>${esc(s.title)}</option>`).join("");
-    await refresh(); await loadModels(); setInterval(() => document.hidden || refresh(), 4000);
+    $("#seriesSel").classList.toggle("hidden", list.length < 2);
+    await refresh(); Live.tick(); await loadModels(); setInterval(() => document.hidden || refresh(), 4000);
   } catch (e) { toast(e.message, true); }
 })();
