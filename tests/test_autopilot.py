@@ -172,6 +172,30 @@ class SafetyTests(Sim):
         command(self.sdir, "video", 1, video_id="abcdefghijk", now=clock[0])
         self.assertEqual((self.ep(1)["node"], self.ep(1)["video_id"]), ("live", "abcdefghijk"))
 
+    def test_a_trial_upload_is_private_and_waits_for_the_owner_to_publish(self):
+        p, clock, h = self.make("clip")
+        flow_sim.run(p, clock, 1)
+        d = self.sdir / "ep1"
+        with self.assertRaises(ValueError):
+            p.trial(1, "UCsim", nap=lambda s: None)  # nothing approved yet
+        (d / "package.json").write_text(json.dumps({"title": "ชื่อ", "caption": "", "tags": []}))
+        (d / "APPROVED").write_text("owner")
+        with self.assertRaises(ValueError):
+            p.trial(1, "UCother", nap=lambda s: None)
+        self.assertEqual(h.uploads, {})
+        p.trial(1, "UCsim", nap=lambda s: None)
+        (options,) = h.uploads.values()
+        self.assertEqual((options["privacy"], "publish_at" in options), ("private", False))
+        with self.assertRaises(ValueError):
+            p.trial(1, "UCsim", nap=lambda s: None)  # never a second copy
+        h.video = lambda vid: {"privacy": "private", "publish_at": None, "why": None}
+        flow_sim.run(p, clock, 1)
+        self.assertEqual((self.ep(1)["node"], self.ep(1)["status"], len(h.uploads)), ("live", "timer", 1))
+        self.assertIn("ส่วนตัว", self.ep(1)["needs"])
+        h.video = lambda vid: {"privacy": "public", "publish_at": None, "why": None}
+        flow_sim.run(p, clock, 1)
+        self.assertEqual(self.ep(1)["node"], "measure")
+
     def test_a_crash_after_the_upload_does_not_upload_again(self):
         p, clock, h = self.make("none")
         real = h.upload

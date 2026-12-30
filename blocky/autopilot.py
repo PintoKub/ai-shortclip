@@ -11,6 +11,7 @@
   python3 blocky/autopilot.py status scam-town
   python3 blocky/autopilot.py approve scam-town 1         # the thing EP.1 is waiting for
   python3 blocky/autopilot.py reject  scam-town 1 --target script|shots --note "..." [--remember]
+  python3 blocky/autopilot.py trial   scam-town 1         # upload one approved clip, private, without a publishing time
   python3 blocky/autopilot.py mode   scam-town both|clip|none
   python3 blocky/autopilot.py pause|resume|retry|skip ...
 
@@ -533,7 +534,52 @@ class Autopilot:
         self.say(f"EP.{n} อยู่บน YouTube แล้ว (ส่วนตัว) จะเปิดสาธารณะ {_local(slot, cfg['tz'])}", ep=n, node="publish")
         return {}
 
+    def trial(self, n: int, channel_id: str = "", nap=time.sleep) -> str:
+        """Upload one approved clip as private with no publishing time: only the owner can ever make it public."""
+        self.adopt()
+        s, d, key = self.store.read(), self.epdir(n), str(n)
+        e, pack = s["episodes"].get(key), agents.read_json(d / "package.json")
+        if e is None or not pack or not (d / "APPROVED").exists():
+            raise ValueError("needs an approved episode with a package.json (title, caption, tags)")
+        if e.get("video_id") or e.get("upload") == "sending":
+            raise ValueError("this clip was sent before: look in YouTube Studio")
+        if not (d / "out/draft.mp4").exists() or not (agents.read_json(d / "out/qa.json") or {}).get("passed"):
+            raise ValueError("no finished clip that passed QA")
+        there = self.hands.channel()
+        if there["id"] != (channel_id or s["config"].get("channel_id")):
+            raise ValueError(f"the login points at {there['name']} ({there['id']}), which is not the confirmed channel")
+
+        def save(row: dict):
+            with self.store.edit() as st:
+                ep = st["episodes"][key]
+                if row.get("remote_id"):
+                    ep.update(video_id=row["remote_id"], url=row.get("url"), upload="sent", trial=True, package=pack, clip_ok=round(self.now()),
+                              node="live", status="ready", needs="", error="")
+                elif row.get("sending"):
+                    ep["upload"] = "sending"
+        self.hands.upload(d, {**pack, "privacy": "private", "synthetic": True, "made_for_kids": False}, save)
+        self.say(f"EP.{n} อยู่บน YouTube แล้ว แบบส่วนตัว ไม่ได้ตั้งเวลาเผยแพร่", ep=n, node="publish")
+        vid, got = self.store.read()["episodes"][key]["video_id"], ""
+        for i in range(40):  # YouTube ignores a cover that arrives before it has finished processing the video
+            got = self.hands.thumbnail(d, vid)
+            if got:
+                break
+            nap(15)
+        with self.store.edit() as st:
+            st["episodes"][key]["thumb"] = got
+        return f"https://youtube.com/shorts/{vid} · cover: {got or 'still processing'} · {self.hands.video(vid)}"
+
     def node_live(self, n, e):
+        if e.get("trial"):  # the owner publishes it by hand; the loop only notices
+            v = self.hands.video(e["video_id"])
+            if v is None:
+                raise Ask("ไม่พบคลิปบน YouTube (ถูกลบ?) กดข้ามเรื่องนี้ หรือใส่ video id ใหม่")
+            if v["privacy"] != "public" and not v.get("publish_at"):
+                raise Wait(900, "อยู่บน YouTube แบบส่วนตัว ถ้าพอใจแล้ว ให้เผยแพร่หรือตั้งเวลาใน YouTube Studio")
+            at = dt.datetime.fromisoformat(v["publish_at"].replace("Z", "+00:00")).timestamp() if v.get("publish_at") else self.now()
+            with self.store.edit() as st:
+                st["episodes"][str(n)].update(publish_at=at, trial=False)
+            e = {**e, "publish_at": at}
         if not e.get("thumb") and self.now() < e["publish_at"] + DAY:
             got = self.hands.thumbnail(self.epdir(n), e["video_id"])
             if not got:  # YouTube ignores a cover that arrives before it has finished processing the video
@@ -838,12 +884,13 @@ def status_text(series_dir: Path) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["run", "tick", "status", "approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule"])
+    ap.add_argument("cmd", choices=["run", "tick", "status", "approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "trial"])
     ap.add_argument("series")
     ap.add_argument("arg", nargs="?", help="episode number, or the mode / budget / rule id")
     ap.add_argument("--note", default=""); ap.add_argument("--target", default="script", choices=["script", "shots"])
     ap.add_argument("--remember", action="store_true", help="also make the note a rule for every future episode")
     ap.add_argument("--video-id", default="")
+    ap.add_argument("--channel-id", default="", help="trial: the channel it may go to, if none is confirmed on the page yet")
     a = ap.parse_args()
     sdir = HERE / "series" / a.series
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", a.series) or not (sdir / "channel.json").exists():
@@ -860,6 +907,13 @@ def main():
                 if a.cmd == "tick":
                     break
                 time.sleep(min(60, r["sleep"]))  # short naps: your buttons should feel immediate
+    elif a.cmd == "trial":
+        with runner_lock(sdir):
+            try:
+                print(Autopilot(sdir).trial(int(a.arg), a.channel_id))
+            except (ValueError, PublishError) as exc:
+                print("✗", exc)
+                sys.exit(2)
     else:
         try:
             extra = {"mode": a.arg, "usd": a.arg, "rule": a.arg, "note": a.note, "target": a.target, "remember": a.remember, "video_id": a.video_id}
