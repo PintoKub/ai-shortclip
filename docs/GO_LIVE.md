@@ -65,6 +65,10 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
 2. `/flow` → ▶. After a restart the loop comes back by itself.
 3. `scam-town` tells real cases only, each story alone, without numbers. `scam-pilot` holds the two older fictional clips: do not start its loop.
 
+## หน้าเว็บ
+
+`/` คือ Autopilot (หน้าหลัก, `/flow` ยังใช้ได้) · `/blocky` คือห้องทำงานสด ตามเรื่องที่ลูปกำลังทำให้เอง · `/old` คือแดชบอร์ดเดิม (บัญชีโพสต์อยู่ที่ `/old#accounts`)
+
 ## ตารางโพสต์
 
 ตั้งวันและเวลาได้ในกล่อง "ตารางโพสต์" ของหน้า `/flow` หรือ `python3 blocky/autopilot.py schedule scam-town thu,fri,sat --hour 19`
