@@ -1,0 +1,63 @@
+{
+ "pick": 1,
+ "options": [
+  {
+   "idea": "a smug courier with a moustache offers a box nobody ordered",
+   "line": "l11",
+   "at": 0.8,
+   "text": [
+    "เขารู้ชื่อ",
+    "ได้ยังไง?"
+   ],
+   "sticker": "19 บาท",
+   "side": "right",
+   "tone": "yellow",
+   "focus": "ch4",
+   "size": 310,
+   "angle": 15,
+   "cast": {
+    "ch4": {
+     "mood": "smug"
+    }
+   }
+  },
+  {
+   "idea": "the new resident panics with the clock running",
+   "line": "l02",
+   "at": 0.8,
+   "text": [
+    "จ่ายก่อน",
+    "เที่ยง?"
+   ],
+   "sticker": "9 นาที",
+   "side": "left",
+   "tone": "red",
+   "focus": "ch1",
+   "size": 360,
+   "angle": -20,
+   "cast": {
+    "ch1": {
+     "mood": "shock"
+    }
+   }
+  },
+  {
+   "idea": "an angry auntie stops you before you pay",
+   "line": "l13",
+   "at": 0.8,
+   "text": [
+    "หยุด!",
+    "อย่าเพิ่งจ่าย"
+   ],
+   "tone": "blue",
+   "focus": "ch6",
+   "size": 340,
+   "angle": 50,
+   "cast": {
+    "ch6": {
+     "mood": "angry"
+    }
+   }
+  }
+ ]
+}

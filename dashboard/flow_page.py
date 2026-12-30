@@ -58,8 +58,8 @@ def state(slug: str) -> dict:
                **{k: e.get(k) for k in ("node", "status", "needs", "error", "until", "cost", "test", "tries", "url", "publish_at",
                                         "package", "result", "video_id", "skipped", "upload", "started", "knobs")}}
         if e["status"] == "human" and e["node"] == "ok_clip":
-            plan = covers.load(ed)
-            row["covers"] = {"pick": plan["pick"], "ideas": [o.get("idea", "") for o in plan["options"]], "v": int((ed / "out/cover_1.png").stat().st_mtime)} if plan and (ed / "out/cover_3.png").exists() else None
+            cov = covers.load(ed)
+            row["covers"] = {"pick": cov["pick"], "ideas": [o.get("idea", "") for o in cov["options"]], "v": int((ed / "out/cover_1.png").stat().st_mtime)} if cov and (ed / "out/cover_3.png").exists() else None
             row["warnings"] = pilot.not_ready_for_public(int(n))
         if e["status"] == "human" and e["node"] in ("write", "ok_script"):
             row["script"] = [{"id": l["id"], "beat": l["beat"], "text": l["text"], "voice": l.get("voice", "")}

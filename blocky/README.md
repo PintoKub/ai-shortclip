@@ -49,7 +49,7 @@ python3 blocky/autopilot.py reject scam-town 1 --target shots --note "หน้�
   `python3 tests/flow_sim.py /tmp/demo && SHORTCLIP_SERIES=/tmp/demo python3 dashboard/server.py`
 - 3 คลิปต่อการทดลองเป็นสัญญาณ ไม่ใช่ข้อพิสูจน์ ยอดดูแกว่งมาก จึงใช้เปอร์เซ็นต์การดูต่อเป็นตัวตัดสินหลัก
 
-## เอเจนต์ 7 ตัว (Claude) และ skill ที่ใช้
+## เอเจนต์ 8 ตัว (Claude) และ skill ที่ใช้
 | เอเจนต์ | skill (`.claude/skills/`) | อ่าน | เขียน | โค้ดตรวจซ้ำอย่างไร |
 |---|---|---|---|---|
 | นักเขียน | `clip-writer` | bible, channel, facts, ตอนก่อน | `script.json` | gate บท + ทุกข้อเท็จจริงต้องมีลิงก์ใน `facts.json` |
@@ -58,6 +58,7 @@ python3 blocky/autopilot.py reject scam-town 1 --target shots --note "หน้�
 | Visual QA | `clip-visual-qa` | ภาพทุกช็อต | `out/visual_review.json` | ภาพที่ไม่ได้เปิดดูจริง ถือว่ายังไม่ตรวจ |
 | นักค้นข้อมูล (วงจร) | `clip-research` | ค้นเว็บ | ตอบ JSON เท่านั้น | ลิงก์ที่ไม่ได้อยู่ในผลค้นหาจริงถูกทิ้ง |
 | คนตั้งชื่อ (วงจร) | `clip-packager` | บท + ชื่อเก่า | ตอบ JSON เท่านั้น | ความยาว ลิงก์ แฮชแท็ก และแบบชื่อที่กำลังทดลอง |
+| คนทำปก | `clip-cover` | บท + ช็อต แล้วดูปกจริงในขนาดเล็ก | `cover.json` | หน้าไม่ถูกบัง ตัวหนังสือใหญ่พอ มี 3 แบบ |
 | นักวิเคราะห์ (วงจร) | `clip-analyst` | ผล + ข้อผิดพลาด | ตอบ JSON เท่านั้น | ตั้งกฎได้เฉพาะเรื่องที่พลาดซ้ำจริง เลือกได้เฉพาะการทดลองที่โค้ดเสนอ |
 
 - งบรวมของเอเจนต์ต่อหนึ่งคำสั่ง ตั้งที่ `channel.json` → `budget_usd` (ค่าเริ่มต้น $2) ใช้จริงเท่าไรดู `out/agent_costs.jsonl`

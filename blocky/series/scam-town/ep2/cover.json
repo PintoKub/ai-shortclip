@@ -1,0 +1,76 @@
+{
+ "pick": 1,
+ "options": [
+  {
+   "idea": "sudden panic: a pile of money that is not his lands in the account",
+   "line": "l08",
+   "at": 0.8,
+   "text": [
+    "เงินใคร",
+    "เต็มบัญชี?"
+   ],
+   "sticker": "+90,000",
+   "side": "left",
+   "tone": "yellow",
+   "focus": "ch2",
+   "size": 370,
+   "angle": -10,
+   "cast": {
+    "ch2": {
+     "mood": "shock",
+     "act": "sit"
+    }
+   }
+  },
+  {
+   "idea": "sad face behind bars: renting out your account can mean jail",
+   "line": "l16",
+   "at": 0.8,
+   "text": [
+    "ให้เช่าชื่อ",
+    "= ติดคุก?"
+   ],
+   "sticker": "3 ปี",
+   "side": "right",
+   "tone": "red",
+   "cast": {
+    "ch2": {
+     "mood": "sad"
+    }
+   },
+   "cam": {
+    "from": [
+     -3.34,
+     1.55,
+     -1.0
+    ],
+    "look": [
+     -3.34,
+     1.76,
+     -3.2
+    ],
+    "fov": 50
+   }
+  },
+  {
+   "idea": "smug stranger holding out cash: what does he really want",
+   "line": "l05",
+   "at": 0.8,
+   "text": [
+    "จ่ายสดให้",
+    "เอาอะไรไป?"
+   ],
+   "sticker": "1,500",
+   "side": "left",
+   "tone": "blue",
+   "focus": "ch4",
+   "size": 370,
+   "angle": 15,
+   "cast": {
+    "ch4": {
+     "mood": "smug"
+    }
+   }
+  }
+ ]
+}

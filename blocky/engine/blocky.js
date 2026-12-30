@@ -933,8 +933,10 @@ window.coverAt = (t, opt) => {
     const xs = pr.map((p) => p.x), ys = pr.map((p) => p.y), r = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
     const back = a.head.localToWorld(new THREE.Vector3(0, 0.47, -0.45)), facing = pts[0].clone().sub(back).normalize().dot(camera.position.clone().sub(pts[0]).normalize());
     if (facing < 0.3 || !pr.every((p) => p.vis)) continue;
-    const seen = pr.filter((p, i) => p.x > 0 && p.x < W && p.y > 0 && p.y < H && !boxes.some((b) => p.x > b.x - 10 && p.x < b.x + b.w + 10 && p.y > b.y - 10 && p.y < b.y + b.h + 10) && !blockedBy(pts[i], (o) => o.userData.avatar === id)).length;
-    if (seen === 5) best = Math.max(best, r.h);
+    // brows, both edges of both eyes, both ends of the mouth: a cover needs every one of them
+    const marks = [[-0.2, 0.67], [0.2, 0.67], [-0.26, 0.54], [-0.17, 0.54], [0.17, 0.54], [0.26, 0.54], [-0.1, 0.27], [0, 0.27], [0.1, 0.27]].map(([x, y]) => a.head.localToWorld(new THREE.Vector3(x, y, 0.47)));
+    const seen = marks.map(project).filter((p, i) => p.x > 0 && p.x < W && p.y > 0 && p.y < H && !boxes.some((b) => p.x > b.x - 10 && p.x < b.x + b.w + 10 && p.y > b.y - 10 && p.y < b.y + b.h + 10) && !blockedBy(marks[i], (o) => o.userData.avatar === id)).length;
+    if (seen === marks.length) best = Math.max(best, r.h);
     else if (r.h > 150) faults.push(`the face of ${k.id} is covered or cut (face x ${Math.round(r.x)}..${Math.round(r.x + r.w)}, y ${Math.round(r.y)}..${Math.round(r.y + r.h)}; the text ends at y ${Math.round(Math.max(...texts.map((b) => b.y + b.h)))})`);
   }
   if (best < 170) faults.push(`no clear face at least 170px high (biggest: ${Math.round(best)}px): frame a face with focus and size`);

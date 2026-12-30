@@ -46,6 +46,19 @@ class FlowPageTests(unittest.TestCase):
         with runner_lock(self.p.sdir):
             self.assertTrue(flow_page.state("demo")["running"])
 
+    def test_three_covers_are_shown_and_one_can_be_picked(self):
+        d = self.p.sdir / "ep1"
+        (d / "out").mkdir(parents=True)
+        (d / "shots.json").write_text(json.dumps({"shots": [{"line": "l01", "cast": []}]}))
+        (d / "cover.json").write_text(json.dumps({"pick": 1, "options": [{"idea": "a", "line": "l01", "text": ["ก"]}] * 3}))
+        for i in (1, 2, 3):
+            (d / f"out/cover_{i}.png").write_bytes(b"%d" % i)
+        with self.p.store.edit() as s:
+            s["episodes"]["1"] = {"node": "ok_clip", "status": "human", "tries": 0, "note": "", "history": []}
+        self.assertEqual(flow_page.state("demo")["episodes"][0]["covers"]["pick"], 1)
+        flow_page.act("demo", "cover", {"ep": "1", "pick": 3})
+        self.assertEqual((flow_page.state("demo")["episodes"][0]["covers"]["pick"], (d / "out/cover.png").read_bytes()), (3, b"3"))
+
     def test_bad_requests(self):
         for slug in ("../demo", "", "nope"):
             with self.assertRaises(bs.StudioError):

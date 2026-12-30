@@ -69,7 +69,7 @@ function inbox() {
   return `<h2>รอคุณ (${eps.length})</h2>` + eps.map((e) => {
     const gate = e.status === "human" && (e.node === "ok_clip" || e.node === "ok_script"), clip = e.node === "ok_clip";
     const file = (f) => `/api/blocky/file?s=${encodeURIComponent(slug)}&e=${e.n}&f=${f}`;
-    return `<div class="ask${clip && e.has_video ? "" : " plain"}" data-ep="${e.n}">${clip && e.has_video ? `<video controls preload="none" playsinline poster="${file("cover.png")}" src="${file("draft.mp4")}"></video>` : ""}
+    return `<div class="ask${clip && e.has_video ? "" : " plain"}" data-ep="${e.n}">${clip && e.has_video ? `<video controls preload="none" playsinline poster="${file("cover.png")}&v=${e.covers ? `${e.covers.v}-${e.covers.pick}` : 0}" src="${file("draft.mp4")}"></video>` : ""}
       <div><h2>EP.${e.n} ${esc(e.title)}</h2><div>${esc(e.needs || e.error)}</div>
       ${e.package && clip ? `<p><b>${esc(e.package.title)}</b><br><span class="muted">${esc(e.package.caption).replace(/\n+/g, "<br>")}</span></p>` : ""}
       ${e.covers ? `<div class="covers" role="group" aria-label="เลือกปก">${e.covers.ideas.map((t, i) => `<button data-act="cover" data-pick="${i + 1}" aria-pressed="${e.covers.pick === i + 1}" title="${esc(t)}"><img src="${file(`cover_${i + 1}.png`)}&v=${e.covers.v}" alt="ปกแบบที่ ${i + 1}" loading="lazy"><span>${e.covers.pick === i + 1 ? "✓ ใช้ปกนี้" : `แบบที่ ${i + 1}`}</span></button>`).join("")}</div>` : ""}
