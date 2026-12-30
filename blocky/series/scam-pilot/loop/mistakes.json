@@ -1,0 +1,260 @@
+[
+ {
+  "key": "director:face_covered",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 4,
+   "2": 5
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l12",
+    "detail": "Auntie Juk pops in at the left, but a raised arm and the frame edge hide the face completely."
+   },
+   {
+    "ep": 2,
+    "line": "l03",
+    "detail": "5/5 face points of ch5 are behind avatar ch2"
+   },
+   {
+    "ep": 2,
+    "line": "l11",
+    "detail": "2/5 face points of ch5 are behind avatar ch2"
+   },
+   {
+    "ep": 2,
+    "line": "l03",
+    "detail": "The officer behind Tun is completely hidden by Tun's head and hat; only the police cap shows."
+   },
+   {
+    "ep": 2,
+    "line": "l14",
+    "detail": "Tun's raised hand covers one eye and part of the eyebrow."
+   },
+   {
+    "ep": 2,
+    "line": "l16",
+    "detail": "A cell bar runs down the middle of Tun's face and cuts through the mouth."
+   }
+  ]
+ },
+ {
+  "key": "director:label_on_phone",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l09",
+    "detail": "label covers the phone screen"
+   }
+  ]
+ },
+ {
+  "key": "director:label_on_face",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l20",
+    "detail": "on-screen label covers 33% of ch2's face"
+   }
+  ]
+ },
+ {
+  "key": "director:text_unreadable",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 2,
+   "2": 3
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l09",
+    "detail": "The countdown box sits on top of the series tag at the top left and cuts it off."
+   },
+   {
+    "ep": 1,
+    "line": "l17",
+    "detail": "The police station sign runs off both sides of the frame and the top card covers its upper part."
+   },
+   {
+    "ep": 2,
+    "line": "l17",
+    "detail": "The station sign runs off the right edge of the frame, so 'บล็อกทาวน์' is cut off."
+   },
+   {
+    "ep": 2,
+    "line": "l19",
+    "detail": "A speech bubble at the right edge is cut off by the frame and shows only part of a letter."
+   },
+   {
+    "ep": 2,
+    "line": "l16",
+    "detail": "In the subtitle, the final ะ of นั่นแหละ is hidden where the highlighted word meets บัญชีม้า, so it reads นั่นแหล at the key moment of the twist."
+   }
+  ]
+ },
+ {
+  "key": "director:text_collision",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "1": 1,
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 1,
+    "line": "l19",
+    "detail": "The 'ใครกัน?' label covers the scoreboard title, and the board's row names are cut off or hidden behind the boss."
+   },
+   {
+    "ep": 2,
+    "line": "l15",
+    "detail": "The label 'ทางตันชื่อตุ๋น' sits on the police station sign and hides most of its text."
+   }
+  ]
+ },
+ {
+  "key": "writer:twist",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 3
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l14",
+    "detail": "การเฉลยว่าตุ๋นต้องรับผิดแทนเดาได้ตั้งแต่ l03 ที่บอกว่าตำรวจจะมา และ l04–l11 ก็ยืนยันซ้ำ คนดูจึงไม่ได้อะไรใหม่ตอนหักมุม"
+   },
+   {
+    "ep": 2,
+    "line": "l05",
+    "detail": "คำเสนอของโจรไม่มีเบาะแสที่ฟังผ่านแล้วย้อนมาเข้าใจได้ตอนเฉลย"
+   },
+   {
+    "ep": 2,
+    "line": "l13",
+    "detail": "โจรเฉลยเองว่าตุ๋นรับแทนเพราะเป็นชื่อตุ๋น แล้ว l14 กับ l15 พูดเรื่องเดิมซ้ำ คนดูจึงไม่เหลืออะไรให้ค้นพบและเลื่อนผ่าน"
+   }
+  ]
+ },
+ {
+  "key": "writer:clarity",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 4
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l03",
+    "detail": "\"ในอีกห้าสิบก้าว\" ฟังแล้วไม่รู้ว่าก้าวของใครหรือนับจากอะไร และไม่มีบรรทัดไหนกลับมาใช้อีก คนดูจะสะดุดตั้งแต่วินาทีที่หก"
+   },
+   {
+    "ep": 2,
+    "line": "l16",
+    "detail": "คำว่า \"บัญชีม้า\" โผล่ครั้งแรกตรงนี้โดยเรื่องพูดแต่เช่า ดูแล และต่อมาใช้คำว่าขาย คนฟังผ่าน ๆ จะไม่รู้ว่าหมายถึงสิ่งที่ตุ๋นทำ"
+   },
+   {
+    "ep": 2,
+    "line": "l13",
+    "detail": "โจรพูดแทรกขึ้นมาหลังตำรวจมาถึง โดยไม่มีบรรทัดบอกว่าเขาอยู่ที่ไหนหรือพูดกับใคร คนที่ฟังอย่างเดียวจะต่อเรื่องไม่ติด"
+   },
+   {
+    "ep": 2,
+    "line": "l15",
+    "detail": "'ใครตามเงินเหยื่อ' โผล่มาโดยยังไม่มีบรรทัดไหนบอกว่าเงินที่ไหลเข้าเป็นเงินของคนถูกโกง คนที่ฟังผ่าน ๆ จะต่อไม่ติด"
+   }
+  ]
+ },
+ {
+  "key": "writer:funny",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l12",
+    "detail": "มุกเรื่องนอนถูกเล่นซ้ำเป็นรอบที่สี่ (l02, l07, l09, l12) จึงไม่ขำแล้ว และช่วงตำรวจมาซึ่งควรพีคกลับแผ่ว"
+   }
+  ]
+ },
+ {
+  "key": "writer:safety",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l18",
+    "detail": "'แจ้งธนาคาร โทรหนึ่งสี่สี่หนึ่ง' ฟังเหมือน 1441 เป็นเบอร์ธนาคาร และตกขั้นแจ้งความที่ f5 ระบุ ทำให้ 'เล่าตามจริง' ไม่รู้ว่าเล่ากับใคร"
+   }
+  ]
+ },
+ {
+  "key": "writer:escalation",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l07",
+    "detail": "นายกมอบโล่ไม่ได้ทำให้ตุ๋นเดือดร้อนขึ้น ขั้นแรกของแรงกดดันจึงเป็นแค่มุกคั่นที่ทำให้เรื่องสะดุด"
+   }
+  ]
+ },
+ {
+  "key": "writer:language",
+  "agent": "writer",
+  "source": "critic",
+  "episodes": {
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l16",
+    "detail": "'ปล่อยเช่าแบบตุ๋น คือบัญชีม้า' เป็นประโยคที่สะดุดปาก ฟังแล้วต้องแปลอีกรอบ"
+   }
+  ]
+ },
+ {
+  "key": "director:wrong_subject",
+  "agent": "director",
+  "source": "look",
+  "episodes": {
+   "2": 1
+  },
+  "examples": [
+   {
+    "ep": 2,
+    "line": "l12",
+    "detail": "The line is about riding in a police car, but the car is mostly hidden behind both people and reads as a white and orange block."
+   }
+  ]
+ }
+]
