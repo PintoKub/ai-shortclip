@@ -53,6 +53,7 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
 - Way back: the old commit (A) or the old service (B). Keep it until the owner says it is no longer needed.
 
 ## 5. The owner's part, in the browser
-1. Tab ⑤ บัญชีโพสต์ → YouTube → เชื่อมใหม่, tick every box. **YouTube Data API v3** and **YouTube Analytics API** must be on in that Google project.
+1. `/flow` shows the connected YouTube channel. Press "ใช้ช่องนี้" if it is the right one: nothing is uploaded before that.
+   Reconnect (tab ⑤ บัญชีโพสต์) only if `/flow` says that the login or the statistics permission is missing. The login is shared with the old site.
 2. `/flow` → ▶. After a restart the loop comes back by itself.
 3. EP.1 and EP.2 of `scam-town` were approved elsewhere, so the loop builds them again here and asks once more before it schedules them.

@@ -20,7 +20,7 @@ import autopilot  # noqa: E402
 from pipeline import covers, learn, playbook, youtube  # noqa: E402
 from shortclip import external, providers  # noqa: E402
 
-COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "cover")
+COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "cover", "channel")
 
 
 def series_dir(slug: str) -> Path:
@@ -76,7 +76,7 @@ def state(slug: str) -> dict:
                          "tested": pb["tested"], "history": pb["history"][-40:][::-1]},
             "knob_text": {k: v["options"] for k, v in playbook.KNOBS.items()}, "metric_text": learn.METRIC_TH, "target": learn.TARGET,
             "need": {"baseline": learn.BASELINE, "test": learn.TEST, "min_views": learn.MIN_VIEWS},
-            "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or ""},
+            "youtube": {"connected": yt["connected"], "stats": youtube.can_read_stats(acc), "account": yt["account"].get("name") or "", "id": yt["account"].get("id") or ""},
             "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]}
 
 
@@ -147,6 +147,9 @@ def act(slug: str, what: str, body: dict) -> dict:
         raise bs.StudioError("not found")
     ep = int(body["ep"]) if str(body.get("ep", "")).isdigit() else None
     kw = {k: body[k] for k in ("note", "target", "remember", "video_id", "mode", "usd", "rule", "pick") if k in body}
+    if what == "channel":  # the one that is connected, never one named by the request
+        yt = autopilot.Autopilot(d, ROOT).hands.acc.status()["youtube"]
+        kw = {"channel_id": yt["connected"] and yt["account"].get("id"), "channel_name": yt["account"].get("name") or ""}
     try:
         return {"ok": True, "msg": autopilot.command(d, what, ep, **kw)}
     except (ValueError, TypeError) as exc:

@@ -95,5 +95,14 @@ def fetch_stats(acc: Accounts, video_id: str, published: float) -> tuple[dict, l
     return totals, sorted([float(a), float(b)] for a, b in c.get("rows") or [])
 
 
+def channel(acc: Accounts) -> dict:
+    """{id, name} of the channel this login really posts to, asked from YouTube, not from our notes."""
+    r = _json(acc.http.get(url("yt_api") + "/channels", params={"part": "snippet", "mine": "true"},
+                           headers=acc._auth("youtube"), timeout=30), "YouTube channel")
+    if not r.get("items"):
+        raise PublishError("บัญชี Google นี้ยังไม่มีช่อง YouTube")
+    return {"id": r["items"][0]["id"], "name": r["items"][0]["snippet"]["title"]}
+
+
 def can_read_stats(acc: Accounts) -> bool:
     return "yt-analytics.readonly" in str((acc.vault.load("youtube").get("token") or {}).get("scope") or "")

@@ -184,6 +184,9 @@ class Hands:
     def connected(self) -> bool:
         return bool(self.acc.status()["youtube"]["connected"])
 
+    def channel(self) -> dict:
+        return youtube.channel(self.acc)
+
     def upload(self, epdir: Path, options: dict, save) -> None:
         youtube.LoopPoster(self.root, self.acc, save).upload(epdir / "out/draft.mp4", options)
 
@@ -492,7 +495,9 @@ class Autopilot:
             raise Wait(600)  # the story runs in order
         if not self.hands.connected():
             raise Wait(120, "เชื่อมบัญชี YouTube ในแท็บ บัญชีโพสต์")
-        cfg = s["config"]
+        cfg, there = s["config"], self.hands.channel()
+        if there["id"] != cfg.get("channel_id"):  # a shared login may point at another channel: a clip there is public and embarrassing
+            raise Ask(f"บัญชีที่เชื่อมอยู่คือช่อง {there['name']} แต่ยังไม่ได้ยืนยันว่าให้โพสต์รายการนี้ลงช่องนี้: กด “ใช้ช่องนี้” ด้านบน หรือเชื่อมบัญชีของช่องที่ถูกต้อง")
         lead = 12 * 3600 if cfg["mode"] == "none" else 3600
         after = max([self.now() + lead, *[x["publish_at"] for x in s["episodes"].values() if x.get("publish_at")]])
         slot = next_slot(after, cfg["days"], int({**playbook.defaults(), **e.get("knobs", {})}["publish_hour"]), cfg["tz"])
@@ -699,6 +704,14 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
             s["paused"] = "คุณกดพัก" if act == "pause" else ""
             s["fails"] = 0
             msg = "พักลูป" if act == "pause" else "เดินลูปต่อ"
+        elif act == "channel":
+            if not a.get("channel_id"):
+                raise ValueError("connect YouTube first")
+            s["config"].update(channel_id=str(a["channel_id"]), channel_name=str(a.get("channel_name", ""))[:100])
+            for x in s["episodes"].values():
+                if x["node"] == "publish" and x["status"] == "human" and x.get("upload") != "sending":
+                    x.update(status="ready", needs="")
+            msg = f"โพสต์รายการนี้ลงช่อง {a.get('channel_name') or a['channel_id']}"
         elif act == "budget":
             usd = float(a.get("usd", 0))
             if not 1 <= usd <= 1000:

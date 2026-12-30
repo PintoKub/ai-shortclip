@@ -98,6 +98,9 @@ class SimHands:
     def connected(self):
         return self.link
 
+    def channel(self):
+        return {"id": "UCsim", "name": "sim"}
+
     def upload(self, d, options, save):
         self._maybe_fail("upload")
         vid = f"sim{int(d.name[2:]):08d}"
@@ -147,6 +150,7 @@ def make(sdir: Path, **kw):
     channel(sdir)
     clock = [START]
     hands = SimHands(sdir, clock, **kw)
+    autopilot.command(sdir, "channel", now=START, channel_id="UCsim", channel_name="sim")
     return autopilot.Autopilot(sdir, now=lambda: clock[0], hands=hands), clock, hands
 
 

@@ -294,6 +294,23 @@ class SafetyTests(Sim):
                 command(self.sdir, act, now=clock[0], **kw)
 
 
+class ChannelTests(Sim):
+    def test_nothing_goes_to_a_channel_the_owner_did_not_confirm(self):
+        p, clock, h = self.make()
+        with p.store.edit() as s:
+            s["config"].pop("channel_id")
+        flow_sim.run(p, clock, 6)
+        self.assertEqual(h.uploads, {})
+        waiting = [e for e in p.store.read()["episodes"].values() if e["node"] == "publish" and e["status"] == "human"]
+        self.assertTrue(waiting and "sim" in waiting[0]["needs"])
+        command(self.sdir, "channel", now=clock[0], channel_id="UCother", channel_name="other")
+        flow_sim.run(p, clock, 1)
+        self.assertEqual(h.uploads, {})
+        command(self.sdir, "channel", now=clock[0], channel_id="UCsim", channel_name="sim")
+        flow_sim.run(p, clock, 1)
+        self.assertTrue(h.uploads)
+
+
 class HandsTests(Sim):
     def test_an_invented_source_is_thrown_away(self):
         flow_sim.channel(self.sdir)
@@ -346,6 +363,10 @@ class YouTubeTests(PublishBase):
         first = next(i for i, r in enumerate(rows) if r.get("sending"))
         got = next(i for i, r in enumerate(rows) if r.get("remote_id"))
         self.assertLess(first, got)
+
+    def test_the_channel_is_asked_from_youtube(self):
+        self.connect("youtube")
+        self.assertEqual(youtube.channel(self.acc), {"id": "UC123", "name": "ช่องทดสอบ"})
 
     def test_the_cover_waits_until_youtube_has_processed_the_video(self):
         self.connect("youtube")

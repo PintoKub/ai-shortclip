@@ -60,7 +60,7 @@ function control() {
     <div>${on ? `<button class="btn" data-act="pause">⏸ พัก</button>` : `<button class="btn primary" data-start="1">▶ ${D.running ? "เดินต่อ" : "เริ่มวงจร"}</button>`}</div>
     <div><label for="mode">คุณตรวจเมื่อไร</label><select id="mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === c.mode ? " selected" : ""}>${v}</option>`).join("")}</select></div>
     <div><label for="usd">งบ Claude ต่อ 30 วัน ($)</label><input id="usd" type="number" min="1" max="1000" value="${+c.month_usd}"><div class="meter"><i style="width:${Math.min(100, (100 * D.spent) / c.month_usd)}%"></i></div><span class="muted">ใช้ไป $${D.spent.toFixed(2)}</span></div>
-    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<a class="ghost" href="/#accounts">ยังไม่ได้เชื่อม</a>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}</div>
+    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<a class="ghost" href="/#accounts">ยังไม่ได้เชื่อม</a>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
     ${D.paused ? `<div class="banner">พักอยู่: ${esc(D.paused)}</div>` : ""}`;
 }
 function inbox() {
@@ -192,6 +192,7 @@ document.addEventListener("click", (ev) => {
   if (act === "reject") return send(act, { ep, note: $("textarea", box).value, target: $("select", box).value, remember: $("input[type=checkbox]", box).checked });
   if (act === "video") return send(act, { ep, video_id: $("input", box).value.trim() });
   if (act === "cover") return send(act, { ep, pick: +b.dataset.pick });
+  if (act === "channel" && !confirm(`โพสต์คลิปของ “${D.title}” ลงช่อง ${D.youtube.account} ใช่ไหม?`)) return;
   if (act === "skip" && !confirm(`ข้าม EP.${ep}?`)) return;
   send(act, ep ? { ep } : {});
 });
