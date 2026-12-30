@@ -61,22 +61,43 @@ function schedule() {
     ${D.calendar.map((x) => `<div class="item"><b>${when(x.at)}</b> ${EP()}${x.n} ${esc(name[x.n] || "")} <span class="muted">${x.sure ? "✓ ตั้งเวลาบน YouTube แล้ว" : "ตามแผน"}</span></div>`).join("")}`;
 }
 
+// ---------------------------------------------------------------- the answer to "what is it doing right now?"
+const asks = () => D.episodes.filter((e) => e.status === "human" || e.status === "stuck" || (e.status === "timer" && e.needs));
+const noCover = (e) => e.node === "live" && e.status !== "running" && e.thumb && !["set", "yours"].includes(e.thumb);
+function nowBox() {
+  const run = D.running && D.episodes.find((e) => e.status === "running"), you = asks(), name = (e) => `${EP()}${e.n} ${esc(e.title)}`;
+  const mins = run ? Math.max(0, Math.round((D.now - run.started) / 60)) : 0, queued = D.episodes.some((e) => e.status === "ready");
+  const [cls, head] = !D.running ? ["off", "■ หยุดอยู่ กด ▶ เพื่อเริ่ม"] : run ? ["work", `⚙ กำลังทำ ${name(run)}`] : D.paused ? ["off", "⏸ พักอยู่ ยังไม่ทำงานต่อ"]
+    : queued ? ["work", "⚙ กำลังจะเริ่มงานถัดไป"] : you.length ? ["you", `✋ ระบบว่าง กำลังรอคุณ ${you.length} อย่าง`] : ["idle", "⏱ ระบบว่าง รอถึงเวลา"];
+  const rows = [];
+  if (run) rows.push(["ขั้นนี้", `${esc(N[run.node]?.[2] || "")} · ${mins} นาทีแล้ว${D.paused ? " · จะพักเมื่อจบขั้นนี้" : ""}`]);
+  you.forEach((e) => rows.push(["รอคุณ", `<a href="#inbox">${name(e)}</a>: ${e.status === "stuck" ? "ติดปัญหา" : e.node === "ok_clip" ? "ดูคลิปแล้วกดอนุมัติ" : e.node === "ok_script" ? "อ่านบทแล้วกดอนุมัติ" : esc(e.needs)}`]));
+  D.episodes.filter(noCover).forEach((e) => rows.push(["ปก", `YouTube ไม่รับปกของ${name(e)} <button class="btn" data-act="cover_again" data-ep="${e.n}">ลองใส่ปกอีกครั้ง</button>`]));
+  D.episodes.filter((e) => e.node === "live" && e.video_id && !e.thumb && e.status === "timer").forEach((e) => rows.push(["ปก", `รอ YouTube ประมวลผล${name(e)} แล้วใส่ปกให้เอง`]));
+  D.episodes.filter((e) => e.node === "live" && e.video_id && e.publish_at > D.now).sort((a, b) => a.publish_at - b.publish_at).slice(0, 3)
+    .forEach((e) => rows.push(["ถัดไป", `${name(e)} เผยแพร่เอง ${when(e.publish_at)}`]));
+  const ahead = D.episodes.filter((e) => e.node === "live" && e.publish_at > D.now).sort((a, b) => a.publish_at - b.publish_at), full = ahead.length - D.config.buffer; // same rule as autopilot.py tick()
+  if (full >= 0 && D.running && !D.paused && !run && ahead.length === D.episodes.filter((e) => !["done", "measure", "live"].includes(e.node) || ahead.includes(e)).length)
+    rows.push(["ถัดไป", `เริ่มทำเรื่องใหม่หลัง ${when(ahead[full].publish_at)} (ทำล่วงหน้าไว้ ${D.config.buffer} เรื่อง)`]);
+  const count = D.episodes.filter((e) => e.node === "measure" && e.status === "timer" && e.until > D.now).sort((a, b) => a.until - b.until)[0];
+  if (count) rows.push(["ถัดไป", `เก็บสถิติของ${name(count)} ${when(count.until)}`]);
+  return `<div class="nowhead ${cls}" role="status">${head}</div>${rows.map(([k, v]) => `<div class="nowrow"><b>${k}</b><span>${v}</span></div>`).join("")}`;
+}
+
 // ---------------------------------------------------------------- control + inbox
 const MODES = { both: "ตรวจบทและคลิป", clip: "ตรวจคลิปก่อนโพสต์", none: "อัตโนมัติทั้งหมด" };
 function control() {
-  const on = D.running && !D.paused, c = D.config, yt = D.youtube, now = D.running && D.episodes.find((e) => e.status === "running");
-  const mins = (t) => (t ? ` · ${Math.max(0, Math.round((D.now - t) / 60))} นาทีแล้ว` : "");
+  const on = D.running && !D.paused, c = D.config, yt = D.youtube;
   $("#liveDot").textContent = on ? "● กำลังเดิน" : D.paused ? "● พัก" : "● หยุด"; $("#liveDot").className = "live " + (on ? "on" : "off");
   return `<div class="who"><h1>${esc(D.title)}</h1><div class="muted">${esc(D.note)}</div></div>
     <div>${on ? `<button class="btn" data-act="pause">⏸ พัก</button>` : `<button class="btn primary" data-start="1">▶ ${D.running ? "เดินต่อ" : "เริ่มวงจร"}</button>`}</div>
     <div><label for="mode">คุณตรวจเมื่อไร</label><select id="mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === c.mode ? " selected" : ""}>${v}</option>`).join("")}</select></div>
     <div><label for="usd">งบ Claude ต่อ 30 วัน ($)</label><input id="usd" type="number" min="1" max="1000" value="${+c.month_usd}"><div class="meter"><i style="width:${Math.min(100, (100 * D.spent) / c.month_usd)}%"></i></div><span class="muted">ใช้ไป $${D.spent.toFixed(2)}</span></div>
     <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<button class="btn" data-yt="open">เชื่อมบัญชี</button>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? `<div><button class="linkish" data-yt="open">เชื่อมใหม่</button></div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
-    ${now ? `<div class="banner now">⚙ กำลังทำ ${EP()}${now.n} ${esc(now.title)} · ${esc(N[now.node]?.[2] || "")}${mins(now.started)}</div>` : ""}
     ${D.paused ? `<div class="banner">พักอยู่: ${esc(D.paused)}</div>` : ""}`;
 }
 function inbox() {
-  const eps = D.episodes.filter((e) => e.status === "human" || e.status === "stuck" || (e.status === "timer" && e.needs));
+  const eps = asks();
   $("#inbox").classList.toggle("hidden", !eps.length);
   return `<h2>รอคุณ (${eps.length})</h2>` + eps.map((e) => {
     const gate = e.status === "human" && (e.node === "ok_clip" || e.node === "ok_script"), clip = e.node === "ok_clip";
@@ -207,14 +228,17 @@ async function ytAct(what) {
 }
 
 // ---------------------------------------------------------------- wiring
+let pressed = false; // a button replaced between press and release would lose the click
+document.addEventListener("pointerdown", () => (pressed = true), true);
+["pointerup", "pointercancel"].forEach((k) => addEventListener(k, () => setTimeout(() => (pressed = false)), true));
 function put(id, html) { // repaint only what changed, never under the owner's hands (video playing, note being typed)
   const el = $("#" + id);
-  if (last[id] === html || el.contains(document.activeElement) && /TEXTAREA|INPUT|SELECT|VIDEO/.test(document.activeElement.tagName)) return;
+  if (pressed || last[id] === html || el.contains(document.activeElement) && /TEXTAREA|INPUT|SELECT|VIDEO/.test(document.activeElement.tagName)) return;
   if ([...el.querySelectorAll("video")].some((v) => !v.paused) || [...el.querySelectorAll("textarea")].some((t) => t.value)) return;
   const open = [...el.querySelectorAll("details")].map((d) => d.open);
   el.innerHTML = html; last[id] = html; el.querySelectorAll("details").forEach((d, i) => (d.open = !!open[i]));
 }
-function paint() { put("control", control()); put("inbox", inbox()); put("schedule", schedule()); graph(); put("results", results()); put("tests", tests()); put("rules", rules()); put("log", log()); }
+function paint() { put("now", nowBox()); put("control", control()); put("inbox", inbox()); put("schedule", schedule()); graph(); put("results", results()); put("tests", tests()); put("rules", rules()); put("log", log()); }
 async function refresh() { try { D = await call("/api/flow/state?s=" + encodeURIComponent(slug)); paint(); } catch (e) { toast(e.message, true); } }
 async function send(act, body = {}) { try { const r = await call("/api/flow/" + act, { s: slug, ...body }); toast(r.msg || "ได้แล้ว"); last = {}; document.activeElement?.blur?.(); document.querySelectorAll("#inbox textarea").forEach((t) => (t.value = "")); await refresh(); } catch (e) { toast(e.message, true); } }
 document.addEventListener("click", (ev) => {
@@ -228,7 +252,7 @@ document.addEventListener("click", (ev) => {
     return days.length ? send("schedule", { days, hour: D.playbook.knobs.publish_hour }) : toast("ต้องมีอย่างน้อย 1 วัน", true);
   }
   const act = b.dataset.act, box = b.closest(".ask"); if (!act) return;
-  const ep = box?.dataset.ep;
+  const ep = box?.dataset.ep || b.dataset.ep;
   if (act === "reject") return send(act, { ep, note: $("textarea", box).value, target: $("select", box).value, remember: $("input[type=checkbox]", box).checked });
   if (act === "video") return send(act, { ep, video_id: $("input", box).value.trim() });
   if (act === "cover") return send(act, { ep, pick: +b.dataset.pick });

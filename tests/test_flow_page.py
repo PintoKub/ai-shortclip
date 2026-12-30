@@ -46,6 +46,17 @@ class FlowPageTests(unittest.TestCase):
         with runner_lock(self.p.sdir):
             self.assertTrue(flow_page.state("demo")["running"])
 
+    def test_a_refused_cover_can_be_sent_again(self):
+        ep = {"node": "live", "status": "timer", "until": 9e9, "tries": 0, "knobs": {}, "note": "", "history": [], "video_id": "x" * 11, "publish_at": 9e9}
+        with self.p.store.edit() as s:
+            s["episodes"] = {"1": {**ep, "thumb": "refused: forbidden"}, "2": {**ep, "thumb": "set"}}
+        self.assertEqual(flow_page.state("demo")["episodes"][0]["thumb"], "refused: forbidden")
+        flow_page.act("demo", "cover_again", {"ep": "1"})
+        e = self.p.store.read()["episodes"]
+        self.assertEqual((e["1"]["thumb"], e["1"]["status"], e["1"]["publish_at"], e["1"]["video_id"]), ("", "ready", 9e9, "x" * 11))
+        with self.assertRaises(bs.StudioError):
+            flow_page.act("demo", "cover_again", {"ep": "2"})
+
     def test_a_series_that_was_put_away_is_not_offered(self):
         self.assertEqual([c["slug"] for c in flow_page.channels()], ["demo"])
         f = self.p.sdir / "channel.json"

@@ -79,3 +79,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin:
 .linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; cursor: pointer; }
 .ytrow { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; } .ytrow input { flex: 1 1 260px; }
 header.top form { margin: 0; }
+.nowbox { display: grid; gap: 8px; } .nowhead { font-size: 22px; font-weight: 800; line-height: 1.35; }
+.nowhead.work { color: var(--lime); } .nowhead.you { color: var(--yellow); } .nowhead.idle { color: var(--cyan); }
+.nowrow { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; } .nowrow b { color: var(--muted); font-size: 14px; } .nowrow a { color: var(--text); }
+#inbox { scroll-margin-top: 70px; }

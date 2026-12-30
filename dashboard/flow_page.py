@@ -21,7 +21,7 @@ import autopilot  # noqa: E402
 from pipeline import covers, learn, playbook, youtube  # noqa: E402
 from shortclip import external, providers  # noqa: E402
 
-COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "cover", "channel", "schedule")
+COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "cover", "cover_again", "channel", "schedule")
 
 
 def series_dir(slug: str) -> Path:
@@ -62,7 +62,7 @@ def state(slug: str) -> dict:
         e, ed = s["episodes"][n], d / f"ep{n}"
         row = {"n": int(n), "title": (plan.get(int(n)) or {}).get("title", ""), "has_video": (ed / "out/draft.mp4").exists(),
                **{k: e.get(k) for k in ("node", "status", "needs", "error", "until", "cost", "test", "tries", "url", "publish_at",
-                                        "package", "result", "video_id", "skipped", "upload", "started", "knobs")}}
+                                        "package", "result", "video_id", "skipped", "upload", "started", "knobs", "thumb")}}
         if e["status"] == "human" and e["node"] == "ok_clip":
             cov = covers.load(ed)
             row["covers"] = {"pick": cov["pick"], "ideas": [o.get("idea", "") for o in cov["options"]], "v": int((ed / "out/cover_1.png").stat().st_mtime)} if cov and (ed / "out/cover_3.png").exists() else None

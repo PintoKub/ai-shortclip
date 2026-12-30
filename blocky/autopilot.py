@@ -740,7 +740,7 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
     store, now = Store(series_dir), now or time.time()
     with store.edit() as s:
         e = s["episodes"].get(str(ep)) if ep is not None else None
-        if act in ("approve", "reject", "retry", "skip", "video", "cover") and e is None:
+        if act in ("approve", "reject", "retry", "skip", "video", "cover", "cover_again") and e is None:
             raise ValueError(f"EP.{ep} is not in the loop")
         if act == "approve":
             if e["status"] != "human" or e["node"] not in ("write", "ok_script", "ok_clip"):
@@ -787,6 +787,11 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
                 raise ValueError("the cover is already on YouTube: change it in YouTube Studio")
             covers.pick(Path(series_dir) / f"ep{ep}", int(a.get("pick", 0)))
             msg = f"คุณเลือกปกแบบที่ {int(a['pick'])} ของ EP.{ep}"
+        elif act == "cover_again":  # YouTube refused it before; the owner says that the reason is gone
+            if e["node"] != "live" or e["status"] == "running" or e.get("thumb") in (None, "", "set", "yours"):
+                raise ValueError("no refused cover to send again")
+            e.update(thumb="", status="ready")
+            msg = f"คุณให้ลองใส่ปก EP.{ep} อีกครั้ง"
         elif act == "mode":
             if a.get("mode") not in MODES:
                 raise ValueError(f"mode must be one of {', '.join(MODES)}")
