@@ -30,10 +30,12 @@
  "music": {"intro": "muffled party", "chill": "muffled party with pads", "cut": "party that loses power", "silence": "", "remix": "full party",
   "sting": "boom and stab, for a twist", "tension": "low pulsing bass", "cliff": "drone and heartbeat", "bounce": "sunny plucked tune, comedy", "sneaky": "tiptoe bass and plucks, the crook is near"},
  "light": {"night": "", "day": "", "evening": ""},
- "hold": {"parcel": "cardboard parcel", "cash": "bundle of banknotes", "bankbook": "bank book", "blackhat": "the black hat"},
+ "hold": {"parcel": "cardboard parcel", "cash": "bundle of banknotes", "bankbook": "bank book", "blackhat": "the black hat", "deed": "official looking contract with a red seal"},
  "prop": {
   "blackhat": "the crook's black hat, 0.55 m wide. The planted one gets \"hidden\": true", "parcel": "cardboard parcel 0.7 m", "boxes": "stack of three moving boxes, 1.6 m high",
-  "cash": "bundle of banknotes", "bankbook": "bank book", "laptop": "open laptop, screen faces +z", "van": "small delivery van, 3.4 m long, faces +x", "desk": "office desk, top at 0.82 m"
+  "cash": "bundle of banknotes", "bankbook": "bank book", "laptop": "open laptop, screen faces +z", "van": "small delivery van, 3.4 m long, faces +x", "desk": "office desk, top at 0.82 m",
+  "tower": "cardboard iron tower, 4.5 m high, 2.2 m wide at the foot", "plane": "small airliner, 3.8 m long, 2.2 m high, nose at +x, wings 3.6 m along z; behind people put it at y 1.6 so it hangs above them", "ship": "old sailing ship, 3.3 m long, 3.9 m high",
+  "meeting": "big standing screen with a video call of four people, 2.7 m wide, centre y 1.75, faces +z", "deed": "contract with a red seal, 0.56 m high, faces +z, pos is its centre"
  },
  "phone_app": {
   "sms": "{app,title,msgs:[{from:'them'|'me',text,link?}]}", "chat": "same as sms, coloured header", "call": "{app,title,sub}",
@@ -51,6 +53,9 @@
    "cams": {"wide": "from [0,2.6,7.4] look [0,1.7,-3] fov 54", "boss desk": "from [0.2,1.8,1.6] look [0,1.35,-2.7]", "rack": "from [3.2,1.7,0.6] look [4.5,1.5,-3.2]"}},
   "station": {"light": "day", "about": "Block Town police station. Floor x -5..5, z -4..8. Back wall z -4. Film from +z.",
    "map": {"officer behind the counter": "(0.2,0,-2.6) face 0", "in front of the counter": "z -0.4..2", "cell": "bars at z -2.4, x -4.8..-2.3; a prisoner stands at (-3.5,0,-3.2) face 0", "1441 poster": "(3.6,2.5,-3.9)", "bench": "(3.6,0.36,-2.6)"},
-   "cams": {"wide": "from [0.2,2.2,6.8] look [0,1.5,-3] fov 52", "cell": "from [-3.2,1.7,1.2] look [-3.5,1.45,-3.2]", "counter": "from [0.2,1.8,1.6] look [0.2,1.45,-2.6]"}}
+   "cams": {"wide": "from [0.2,2.2,6.8] look [0,1.5,-3] fov 52", "cell": "from [-3.2,1.7,1.2] look [-3.5,1.45,-3.2]", "counter": "from [0.2,1.8,1.6] look [0.2,1.45,-2.6]"}},
+  "stage": {"light": "day", "about": "Theatre where the people of Block Town act out a real case from the world. Floor x -6..6, z -4.5..8. Back wall z -4.5 with a world map and the sign คดีจริงจากทั่วโลก. Film from +z.",
+   "map": {"open floor": "x -4..4, z -2.5..3: put the actors at z 0..1 and one big prop (tower, plane, ship, meeting) at z -2.6..-1.5", "world map": "(0,3.0,-4.3), 7.9 m wide", "sign": "(0,5.5,-4.1)", "curtains": "x ±4.4..6, z -4"},
+   "cams": {"wide": "from [0,2.4,8.2] look [0,2.3,-3] fov 56", "medium on floor (0,0,0.5)": "from [0.3,1.8,4.8] look [0,1.5,0.4]", "map": "from [0,3.0,3.6] look [0,3.0,-4.4]"}}
  }
 }

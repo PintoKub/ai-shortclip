@@ -294,6 +294,27 @@ class SafetyTests(Sim):
                 command(self.sdir, act, now=clock[0], **kw)
 
 
+class RealCaseTests(Sim):
+    def test_the_loop_only_accepts_cases_with_independent_sources(self):
+        p, clock, h = self.make()
+        plan = json.loads((self.sdir / "bible.json").read_text())
+        plan["episodes"][0]["case"] = {"where": "อินเดีย", "year": "2566", "status": "ตำรวจจับแล้ว"}
+        (self.sdir / "bible.json").write_text(json.dumps(plan))
+        p.channel["gates"]["real_cases_from"] = 1
+        fact = lambda i, kind, site: {"claim": f"c{i}", "kind": kind, "url": f"https://{site}/{i}"}
+        one = [fact(1, "case", "a.example"), fact(2, "case", "www.a.example"), fact(3, "advice", "gov.example")]
+        two = [fact(1, "case", "a.example"), fact(2, "case", "b.test"), fact(3, "advice", "gov.example")]
+        n = plan["episodes"][0]["number"]
+        p.epdir(n).mkdir(parents=True, exist_ok=True)
+        h.research = lambda *a, **k: (one, "", [])
+        with self.assertRaisesRegex(RuntimeError, "different websites"):
+            p.node_research(n, {})
+        self.assertFalse((p.epdir(n) / "facts.json").exists())
+        h.research = lambda *a, **k: (two, "", [])
+        p.node_research(n, {})
+        self.assertEqual(json.loads((p.epdir(n) / "facts.json").read_text())["case"]["where"], "อินเดีย")
+
+
 class ChannelTests(Sim):
     def test_nothing_goes_to_a_channel_the_owner_did_not_confirm(self):
         p, clock, h = self.make()

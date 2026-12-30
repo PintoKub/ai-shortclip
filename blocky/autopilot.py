@@ -37,7 +37,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
-from pipeline import agents, covers, learn, playbook, tts, youtube  # noqa: E402
+from pipeline import agents, covers, learn, playbook, tts, validate, youtube  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 from shortclip.publish import Accounts, PublishError  # noqa: E402
 
@@ -116,8 +116,11 @@ def next_slot(after: float, days: list[str], hour: int, tz: str) -> float:
 
 # ---------------------------------------------------------------- hands: everything that costs money or leaves this machine
 
-FACT = {"type": "object", "properties": {"claim": {"type": "string"}, "url": {"type": "string"}}, "required": ["claim", "url"]}
-TOPIC = {"type": "object", "properties": {k: {"type": "string"} for k in ("title", "summary", "warning", "disguise", "cliff")},
+FACT = {"type": "object", "properties": {"claim": {"type": "string"}, "url": {"type": "string"}, "kind": {"type": "string", "enum": ["case", "advice", "other"]}},
+        "required": ["claim", "url"]}
+CASE = {"type": "object", "properties": {**{k: {"type": "string"} for k in ("where", "year", "what", "status")}, "sources": {"type": "array", "items": {"type": "string"}}},
+        "required": ["where", "year", "what", "status", "sources"]}
+TOPIC = {"type": "object", "properties": {**{k: {"type": "string"} for k in ("title", "summary", "warning", "disguise", "cliff")}, "case": CASE},
          "required": ["title", "summary", "warning", "disguise", "cliff"]}
 RESEARCH = {"type": "object", "properties": {"facts": {"type": "array", "items": FACT}, "problem": {"type": "string"},
                                              "topics": {"type": "array", "items": TOPIC}}, "required": ["facts", "problem", "topics"]}
@@ -150,13 +153,20 @@ class Hands:
         ev = Events(epdir)
         return agents.run(ev, stage, skill, task, epdir, agents.Purse(cap), tools=tools, schema=schema, turns=25)
 
-    def research(self, epdir: Path, plan: dict, known: list[dict], want_topics: int, disguises: list[str]) -> tuple[list[dict], str, list[dict]]:
+    def research(self, epdir: Path, plan: dict, known: list[dict], want_topics: int, disguises: list[str],
+                 real_cases: bool = False) -> tuple[list[dict], str, list[dict]]:
         r = self._ask(epdir, "research", "clip-research", json.dumps({
             "today": dt.date.today().isoformat(), "episode": plan, "facts_needed": bool(plan), "new_topics_wanted": want_topics,
-            "topics_already_in_plan": [f"{t['title']}: {t.get('warning', '')}" for t in known], "disguises": disguises},
+            "topics_already_in_plan": [f"{t['title']}: {t.get('warning', '')}" for t in known], "disguises": disguises,
+            "real_cases": real_cases},
             ensure_ascii=False), RESEARCH, tools="WebSearch", cap=0.8)
         real = [f for f in r["answer"]["facts"] if f["url"] in r["urls"]]  # an address the search never returned is made up
-        return real, r["answer"]["problem"], r["answer"]["topics"]
+        topics = r["answer"]["topics"]
+        if real_cases:  # a new case nobody can look up is not a real case
+            for t in topics:
+                t["case"] = {**t.get("case", {}), "sources": [u for u in t.get("case", {}).get("sources", []) if u in r["urls"]]}
+            topics = [t for t in topics if len({validate.site(u) for u in t["case"]["sources"]}) >= 2]
+        return real, r["answer"]["problem"], topics
 
     def write(self, epdir: Path, note: str) -> None:
         extra = ["--revise", note] if note and (epdir / "script.json").exists() else ["--idea", note] if note else []
@@ -368,20 +378,21 @@ class Autopilot:
             raise Wait(60)
         bible = self.bible()
         planned = [x for x in bible.get("episodes", []) if x["number"] >= n]
-        need_facts = bool((self.channel.get("gates") or {}).get("facts"))
+        gates = self.channel.get("gates") or {}
+        need_facts, real = bool(gates.get("facts")), n >= (gates.get("real_cases_from") or 10**9)
         have = agents.read_json(self.epdir(n) / "facts.json")
         want = 0 if len(planned) >= 3 else 4
         if not want and (not need_facts or have):
             return {}
         facts, problem, topics = self.hands.research(self.epdir(n), self.plan_of(n) or {}, bible.get("episodes", []), want,
-                                                     sorted(self.channel.get("disguises") or {}))
+                                                     sorted(self.channel.get("disguises") or {}), real)
         if want:
             titles, last = {t["title"] for t in bible.get("episodes", [])}, max([t["number"] for t in bible.get("episodes", [])] or [0])
             fresh = [t for t in topics if t["title"] not in titles and (not self.channel.get("disguises") or t["disguise"] in self.channel["disguises"])]
             if not fresh and not self.plan_of(n):
                 raise RuntimeError("research found no usable new topic")
             for i, t in enumerate(fresh[:4], 1):
-                bible.setdefault("episodes", []).append({"number": last + i, **{k: t[k][:400] for k in TOPIC["required"]}, "by": "autopilot"})
+                bible.setdefault("episodes", []).append({"number": last + i, **{k: t[k][:400] for k in TOPIC["required"]}, **({"case": t["case"]} if real else {}), "by": "autopilot"})
             _write(self.sdir / "bible.json", bible)
             self.say(f"เพิ่มหัวข้อใหม่ {len(fresh[:4])} เรื่องในแผน", ep=n, node="research")
             if need_facts and not facts:  # the topic did not exist a moment ago: search again, now for its facts
@@ -391,9 +402,13 @@ class Autopilot:
                 raise Ask(f"นักค้นข้อมูลยืนยันสัญญาณเตือนของตอนนี้ไม่ได้: {problem[:300]}")
             if len(facts) < 2:
                 raise RuntimeError(f"only {len(facts)} facts with a source that really came from the search")
+            keep = 7 if real else 5
+            if real and validate.case_facts_problem(facts[:keep]):
+                raise RuntimeError(validate.case_facts_problem(facts[:keep]))
             day = dt.datetime.fromtimestamp(self.now(), ZoneInfo("Asia/Bangkok")).date().isoformat()
             _write(self.epdir(n) / "facts.json", {"checked": day, "note": "Found by the research agent; every url came from its web search.",
-                                                  "facts": [{"id": f"f{i}", **f} for i, f in enumerate(facts[:5], 1)]})
+                                                  **({"case": {k: ((self.plan_of(n) or {}).get("case") or {}).get(k, "") for k in ("where", "year", "status")}} if real else {}),
+                                                  "facts": [{"id": f"f{i}", **f} for i, f in enumerate(facts[:keep], 1)]})
         return {}
 
     def node_write(self, n, e):
@@ -471,8 +486,9 @@ class Autopilot:
         pub, show = self.bible().get("publish") or {}, self.channel.get("channel") or self.sdir.name
         urls = [f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])]
         tags = [t.strip("# ") for t in [*pub.get("tags", []), *got["tags"]] if t.strip("# ")]
+        footer = pub.get("case_footer") if (agents.read_json(d / "facts.json") or {}).get("case") else ""
         full = f"{got['title'].strip()} | {show} EP.{n}"
-        text = "\n\n".join(x for x in [got["description"].strip(), pub.get("footer", ""), ("แหล่งข้อมูล\n" + "\n".join(urls)) if urls else "",
+        text = "\n\n".join(x for x in [got["description"].strip(), footer or pub.get("footer", ""), ("แหล่งข้อมูล\n" + "\n".join(urls)) if urls else "",
                                        " ".join("#" + t.replace(" ", "") for t in tags[:3]) + " #Shorts"] if x)
         return {"package": {"title": full if len(full) <= 100 else got["title"].strip()[:100], "caption": text[:4900], "tags": list(dict.fromkeys(tags))[:15]}}
 

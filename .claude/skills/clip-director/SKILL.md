@@ -27,6 +27,8 @@ Everything except `line` and `cam` is optional. The file is `{"series": "", "epi
 - Picture zones in pixels (1080×1920): label 230–430, warning card 215–665, phone screen 285–1185, subtitles 1290–1470. Put faces between 480 and 1200. A higher `look` pushes people **down** in the frame, which is what a warning card needs: with `text_style` flag aim `look` y about 1.0 above the face centre from d ≥ 4.
 - People in one shot stay at least 1.1 m apart, or nearer ones hide the others. A phone screen covers the middle: put no important action behind it.
 
+- A real case (`facts.json` has `case`) is played on the set `stage`: at least two shots there, the first with `text_style` place and the country and year in the label. One big prop per case (`tower`, `plane`, `ship`, `meeting`), behind the actors and visible between them. Use the other sets for the town's own story around it.
+
 ## Make it move
 - Cut on every line, and change at least two of: set, size, angle, subject. Never two similar framings in a row. Use at least three sets per episode.
 - Slow push-in (`from2` 0.4–0.8 m closer) for tension, a still camera for a joke. `shake` 0.3–0.6 only for impacts.

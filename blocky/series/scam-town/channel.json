@@ -10,7 +10,7 @@
  },
  "voice_note": "Local VoxCPM2 voices (Apache-2.0, commercial use allowed): blocky/voices. Install once: python3 blocky/pipeline/voices.py setup",
  "signature": {"word": "ติ๊ง!", "sound": "ting"},
- "gates": {"facts": true, "hidden_prop": "blackhat", "flag_card": true},
+ "gates": {"facts": true, "real_cases_from": 3, "hidden_prop": "blackhat", "flag_card": true},
  "visual_qa": true,
  "budget_usd": 2.0,
  "cover_text": ["เมืองนี้", "โจรเยอะ"],

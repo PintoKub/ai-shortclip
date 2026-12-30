@@ -45,7 +45,7 @@ class SimHands:
             self.fail[what] -= 1
             raise RuntimeError(f"simulated {what} failure")
 
-    def research(self, d, plan, known, want, disguises):
+    def research(self, d, plan, known, want, disguises, real_cases=False):
         self._maybe_fail("research")
         self._spend(d, 0.12)
         topics = [{"title": f"เรื่องใหม่ {len(known) + i}", "summary": "s", "warning": "w", "disguise": disguises[0] if disguises else "", "cliff": "c"}

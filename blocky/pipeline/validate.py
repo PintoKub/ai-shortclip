@@ -6,6 +6,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import urlparse
 
 from shortclip.validate import ValidationError, validate_script
 
@@ -52,6 +53,37 @@ def _phone(p: dict) -> list[str]:
     return out
 
 
+def site(url: str) -> str:
+    """news.example.co.uk and www.example.co.uk are one source, not two."""
+    parts = (urlparse(url).hostname or "").lower().split(".")
+    return ".".join(parts[-3:] if len(parts) > 2 and len(parts[-1]) == 2 and len(parts[-2]) <= 3 else parts[-2:])
+
+
+def case_facts_problem(facts: list[dict]) -> str:
+    """A real case needs two sources that do not depend on each other, and advice that is true today."""
+    case = [f for f in facts if f.get("kind") == "case"]
+    if len(case) < 2 or len({site(f["url"]) for f in case}) < 2:
+        return "a real case needs at least 2 facts of kind \"case\" from 2 different websites"
+    return "" if any(f.get("kind") == "advice" for f in facts) else "no fact of kind \"advice\" supports the warning"
+
+
+def case_problems(script: dict, facts: dict) -> list[str]:
+    rows, case = [f for f in facts.get("facts", []) if f.get("url")], facts.get("case") or {}
+    p = [] if case.get("where") and case.get("year") else ["facts.json: this channel tells real cases: \"case\" needs where and year"]
+    why = case_facts_problem(rows)
+    if why:
+        return [*p, f"facts.json: {why}"]
+    kind = {f.get("id"): f.get("kind") for f in rows}
+    told = [(l["beat"], i) for l in script["lines"] for i in l.get("facts", []) if kind.get(i) == "case"]
+    if len({i for _, i in told}) < 2:
+        p.append("script: tell at least 2 different facts of the real case")
+    if not any(b in ("hook", "setup") for b, _ in told):
+        p.append("script: a hook or setup line must state a fact of the real case, so viewers know early that it happened")
+    if not any(kind.get(i) == "advice" for l in script["lines"] for i in l.get("facts", [])):
+        p.append("script: the warning line must point to a fact of kind advice")
+    return p
+
+
 def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) -> list[str]:
     """Rules a channel switches on in channel.json → "gates"."""
     g, p = channel.get("gates") or {}, []
@@ -64,6 +96,8 @@ def channel_rules(script: dict, shots: dict, channel: dict, facts: dict | None) 
         p += [f"script: line uses fact {f}, which has no source in facts.json" for f in sorted(used - known)]
         if not used:
             p.append('script: no line points to a fact (add "facts": ["f1"] to the lines that state one)')
+    if g.get("real_cases_from") and script["episode"] >= g["real_cases_from"]:
+        p += case_problems(script, facts or {})
     if g.get("hidden_prop") and shots:
         planted = [s["line"] for s in shots["shots"] for x in s.get("props", []) if x.get("id") == g["hidden_prop"] and x.get("hidden")]
         if len(planted) != 1:

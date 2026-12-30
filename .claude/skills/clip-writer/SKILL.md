@@ -33,8 +33,17 @@ You write one file, `EPDIR/script.json`. The director decides pictures later; yo
 ## If the channel teaches a real danger (`gates.facts`)
 - Put `"facts": ["f1"]` on each line that states a real-world fact.
 - Show the pressure and the warning sign. Never give steps, tools, wording or numbers that would help someone run the scam.
-- No real company, bank, brand, app, person or police unit. Made-up names only. The public hotline 1441 is allowed.
+- No real company, bank, brand, app, living person or police unit. Made-up names only. (Real cases: the bible says when a long-dead con man may be named.) The public hotline 1441 is allowed.
 - One line gives the single warning sign to remember. It must be true, short and usable tomorrow.
+
+## If the episode is a real case (`facts.json` has `case`)
+The people of Block Town act the case out; the crook of the show plays the con man. The story is true, the jokes are ours.
+- Line 2 or 3 is the fact that sounds impossible. Then say plainly, in the hook or setup, that it really happened, with country and year. That line and at least one more point to a fact of kind `case`.
+- Never invent an event, number or outcome of the case. Invent only what the block people say and feel about it. Say "ราว" when the fact does.
+- Foreign money: say it in baht, "ประมาณ", rounded, and keep the original amount in `on_screen`. Years in พ.ศ.
+- Explain why sensible people believed it. That is the interesting part, and it protects the victims' dignity. Where people died or lost everything, one quiet line, no joke.
+- The twist is how it really ended or how it was really found out.
+- The warning line points to a fact of kind `advice` and tells viewers what to do today.
 
 ## File
 ```json

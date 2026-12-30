@@ -51,6 +51,44 @@ class VocabularyTests(unittest.TestCase):
         self.assertIn("handover", validate.ACTS)
 
 
+class RealCaseTests(unittest.TestCase):
+    FACTS = {"case": {"where": "อินเดีย", "year": "2566"}, "facts": [
+        {"id": "f1", "kind": "case", "claim": "a", "url": "https://www.news.example.co.uk/1"}, {"id": "f2", "kind": "case", "claim": "b", "url": "https://police.example.in/2"},
+        {"id": "f3", "kind": "advice", "claim": "c", "url": "https://gov.example.th/3"}]}
+
+    def problems(self, facts=None, early=("f1",), late=("f2", "f3"), episode=3):
+        script, shots = scam()
+        script["episode"] = episode
+        for l in script["lines"]:
+            l.pop("facts", None)
+        script["lines"][3]["facts"], script["lines"][-2]["facts"] = list(early), list(late)
+        return " | ".join(validate.channel_rules(script, shots, CHANNEL, facts or self.FACTS))
+
+    def test_a_told_and_sourced_case_passes(self):
+        self.assertEqual(self.problems(), "")
+
+    def test_two_pages_of_one_website_are_one_source(self):
+        facts = copy.deepcopy(self.FACTS)
+        facts["facts"][1]["url"] = "https://sport.example.co.uk/2"
+        self.assertIn("2 different websites", self.problems(facts))
+        self.assertEqual(validate.site("https://www.bbc.co.uk/a"), "bbc.co.uk")
+        self.assertNotEqual(validate.site("https://www.thaipbs.or.th/a"), validate.site("https://www.prd.go.th/a"))
+
+    def test_viewers_learn_early_that_it_is_real_and_what_to_do(self):
+        self.assertIn("hook or setup", self.problems(early=("f3",), late=("f1", "f2")))
+        self.assertIn("kind advice", self.problems(late=("f2",)))
+        self.assertIn("where and year", self.problems({**self.FACTS, "case": {}}))
+
+    def test_earlier_episodes_keep_their_own_rules(self):
+        self.assertEqual(self.problems(facts=FACTS, late=("f2",), episode=2), "")
+
+    def test_every_planned_case_can_be_looked_up(self):
+        bible = json.loads((SCAM / "bible.json").read_text())
+        for e in bible["episodes"][CHANNEL["gates"]["real_cases_from"] - 1:]:
+            self.assertTrue(e["case"]["where"] and e["case"]["year"] and e["case"]["status"], e["title"])
+            self.assertGreaterEqual(len({validate.site(u) for u in e["case"]["sources"]}), 2, e["title"])
+
+
 class ChannelRuleTests(unittest.TestCase):
     def problems(self, script, shots, facts=FACTS):
         return " | ".join(validate.channel_rules(script, shots, CHANNEL, facts))
