@@ -126,7 +126,9 @@ def run(ev, stage: str, skill: str, task: str, epdir: Path, purse: Purse, tools:
     model = model or models.get(stage) or models["default"]
     rel = epdir.relative_to(ROOT)
     learned = playbook.prompt_for(stage, epdir)
-    prompt = f"{skill_text(skill)}\n\n{learned and '# Playbook of this channel' + chr(10) + learned + chr(10) * 2}# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n{files and chr(10) + "# Files you need" + chr(10) + files + chr(10)}"
+    prompt = f"{skill_text(skill)}\n\n{learned and '# Playbook of this channel' + chr(10) + learned + chr(10) * 2}# This job\nEPDIR = {rel}\nWork from the repository root {ROOT}.\n{task}\n"
+    if files:
+        prompt += f"\n# Files you need\n{files}\n"
     try:
         name, env = providers.launch(model, process_env(require_key=False))
     except providers.ProviderError as exc:

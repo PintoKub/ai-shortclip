@@ -2,6 +2,8 @@
 import copy
 import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -188,6 +190,13 @@ class AgentCheckTests(unittest.TestCase):
             faults = [{"line": "l01", "kind": "word_split", "word": w} for w in ("ห่วงบาส", "ปลาทอง", "rm -rf", "ห่วงบาส")]
             self.assertEqual(agents.learn_words(faults, script, p), ["ห่วงบาส"])
             self.assertEqual(p.read_text(encoding="utf-8").split(), ["#", "words", "ห่วงบาส"])
+
+    @unittest.skipUnless(shutil.which("python3.11"), "no Python 3.11 here")
+    def test_the_code_loads_on_the_server_python(self):  # the server has 3.11; newer syntax would stop the loop there
+        files = [str(p) for d in ("blocky", "shortclip", "dashboard") for p in (ROOT / d).rglob("*.py") if "node_modules" not in p.parts]
+        r = subprocess.run(["python3.11", "-I", "-c", "import sys\nfor f in sys.argv[1:]: compile(open(f, encoding='utf-8').read(), f, 'exec')", *files],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr[-500:])
 
     def test_agents_get_what_they_need_in_one_message(self):
         ep = ROOT / "blocky/series/scam-town/ep2"
