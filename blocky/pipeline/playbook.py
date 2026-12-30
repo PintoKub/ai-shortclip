@@ -10,7 +10,7 @@ import json
 import time
 from pathlib import Path
 
-STAGES = ("writer", "critic", "director", "look", "packager")
+STAGES = ("writer", "critic", "director", "look", "packager", "thumbnail")
 MAX_RULES = 12  # per agent: a long list of rules is a list nobody follows
 
 # One knob = one thing the loop may change. `metric` decides whether the change was good; `margin` is how much

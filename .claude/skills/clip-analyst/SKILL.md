@@ -16,6 +16,7 @@ For each entry in `mistakes_due`, write one rule for the agent named in it.
   - `director` writes shots.json only: set, camera (`pos`, `look`, `zoom`), cast positions and headings, poses, props, label style. It works **blind**: it cannot render, take or look at a snapshot. Give it distances in metres, camera values, or pixel zones to plan for, never "check the snapshot".
   - `look` sees one picture per shot and reports faults. It changes nothing.
   - `packager` writes title, description and tags only.
+  - `thumbnail` writes cover.json: text, sticker, colour, camera and mood of three covers. It sees them once at small size.
 - If `old_rule` is there, it did not work. Write a different, more concrete one.
 - `key` must be copied exactly.
 

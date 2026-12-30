@@ -137,11 +137,24 @@ async function main() {
         console.log(`  ${times.length} snapshots, layout audit: ${bad} faults -> ${dir}`);
       } else console.log(`  ${times.length} snapshots -> ${dir}`);
     } else if (mode === "cover") {
-      const page = await openPage(browser, port, rel);
-      const shot = tl.shots.find((s) => s.line === (tl.cover_line || "l08")) || tl.shots[0];
-      const at = tl.cover && tl.cover.at !== undefined ? shot.start + tl.cover.at : (tl.lines.find((l) => l.id === shot.line).huss[0] || shot.start + 1) + 0.05;
-      await page.evaluate((t) => window.coverAt(t), at);
-      await (await page.$("#stage")).screenshot({ path: path.join(out, "cover.png") });
+      const page = await openPage(browser, port, rel), stage = await page.$("#stage");
+      const when = (c) => {
+        const shot = tl.shots.find((s) => s.line === (c.line || "l08")) || tl.shots[0];
+        return c.at !== undefined ? Math.min(shot.end - 0.05, shot.start + c.at) : ((tl.lines.find((l) => l.id === shot.line).huss || [])[0] || shot.start + 1) + 0.05;
+      };
+      const file = path.join(epdir, "cover.json"), plan = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+      const faults = {};
+      if (plan) for (const [i, c] of plan.options.entries()) {
+        faults[i + 1] = await page.evaluate(([t, o]) => window.coverAt(t, o), [when(c), c]);
+        await stage.screenshot({ path: path.join(out, `cover_${i + 1}.png`) });
+        emit("log", { stage: "cover", msg: `ปกแบบที่ ${i + 1}`, file: `cover_${i + 1}.png` });
+      }
+      if (plan) fs.copyFileSync(path.join(out, `cover_${plan.pick || 1}.png`), path.join(out, "cover.png"));
+      else {
+        await page.evaluate((t) => window.coverAt(t), when({ ...(tl.cover || {}), line: tl.cover_line }));
+        await stage.screenshot({ path: path.join(out, "cover.png") });
+      }
+      fs.writeFileSync(path.join(out, "cover_audit.json"), JSON.stringify(faults, null, 1));
       emit("log", { stage: "cover", msg: "ปกพร้อม", file: "cover.png" });
       console.log("  cover.png written");
     }

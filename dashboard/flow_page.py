@@ -17,10 +17,10 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "blocky"))
 
 import autopilot  # noqa: E402
-from pipeline import learn, playbook, youtube  # noqa: E402
+from pipeline import covers, learn, playbook, youtube  # noqa: E402
 from shortclip import external, providers  # noqa: E402
 
-COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule")
+COMMANDS = ("approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "cover")
 
 
 def series_dir(slug: str) -> Path:
@@ -58,6 +58,8 @@ def state(slug: str) -> dict:
                **{k: e.get(k) for k in ("node", "status", "needs", "error", "until", "cost", "test", "tries", "url", "publish_at",
                                         "package", "result", "video_id", "skipped", "upload", "started", "knobs")}}
         if e["status"] == "human" and e["node"] == "ok_clip":
+            plan = covers.load(ed)
+            row["covers"] = {"pick": plan["pick"], "ideas": [o.get("idea", "") for o in plan["options"]], "v": int((ed / "out/cover_1.png").stat().st_mtime)} if plan and (ed / "out/cover_3.png").exists() else None
             row["warnings"] = pilot.not_ready_for_public(int(n))
         if e["status"] == "human" and e["node"] in ("write", "ok_script"):
             row["script"] = [{"id": l["id"], "beat": l["beat"], "text": l["text"], "voice": l.get("voice", "")}
@@ -78,7 +80,7 @@ def state(slug: str) -> dict:
             "planned": [{"n": n, "title": e["title"]} for n, e in sorted(plan.items()) if str(n) not in s["episodes"]]}
 
 
-ROLES = ("research", "writer", "critic", "director", "look", "packager", "analyst")  # the agents of this loop
+ROLES = ("research", "writer", "critic", "director", "look", "packager", "thumbnail", "analyst")  # the agents of this loop
 
 
 def models(root: Path = ROOT) -> dict:
@@ -125,7 +127,7 @@ def act(slug: str, what: str, body: dict) -> dict:
     if what not in COMMANDS:
         raise bs.StudioError("not found")
     ep = int(body["ep"]) if str(body.get("ep", "")).isdigit() else None
-    kw = {k: body[k] for k in ("note", "target", "remember", "video_id", "mode", "usd", "rule") if k in body}
+    kw = {k: body[k] for k in ("note", "target", "remember", "video_id", "mode", "usd", "rule", "pick") if k in body}
     try:
         return {"ok": True, "msg": autopilot.command(d, what, ep, **kw)}
     except (ValueError, TypeError) as exc:

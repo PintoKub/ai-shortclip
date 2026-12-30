@@ -9,6 +9,7 @@ import tempfile
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -245,6 +246,14 @@ class PostTests(PublishBase):
         self.poster.run(self.poster.create(self.ep, "instagram", {"caption": "x"})["id"])
         ig = [c for c in self.state.calls if c[1].endswith("/media") and c[0] == "POST"][-1]
         self.assertIn(b"thumb_offset=12300", ig[2])
+
+    def test_youtube_cover_waits_for_processing(self):
+        self._choose_cover()
+        self.connect("youtube")
+        self.state.yt_busy = 2
+        with mock.patch.object(publish.Poster, "PROCESS_POLL", (0.01, 40)):
+            self.poster.run(self.poster.create(self.ep, "youtube", {"title": "t"})["id"])
+        self.assertEqual((self.state.yt_checks, len(self.state.thumbs)), (3, 1))
 
     def test_refused_youtube_thumbnail_does_not_fail_the_post(self):
         self._choose_cover()

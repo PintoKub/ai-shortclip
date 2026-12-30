@@ -74,6 +74,10 @@ def make_server(state: FakeState):
                 return self._send(200, {"columnHeaders": [{"name": n} for n in names],
                                         "rows": [] if getattr(state, "yt_empty", False) else [[500 + i for i in range(len(names))]]})
             if u.path == "/yt_api/videos":
+                if q.get("part") == "processingDetails":
+                    state.yt_checks = getattr(state, "yt_checks", 0) + 1
+                    busy = state.yt_checks <= getattr(state, "yt_busy", 0)
+                    return self._send(200, {"items": [{"id": q["id"], "processingDetails": {"processingStatus": "processing" if busy else "succeeded"}}]})
                 return self._send(200, {"items": [{"id": q["id"], "status": {"privacyStatus": "private",
                                                                              "uploadStatus": "processed"}}]})
             if u.path == "/tt_api/v2/user/info/":

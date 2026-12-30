@@ -28,7 +28,7 @@ ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/@:+-]{0,120}$")
 # what a role cannot do without. Everything else about a model (is the Thai funny?) only a person or the critic can judge
 NEEDS = {"writer": ("thai", "files"), "critic": ("thai", "files"), "director": ("files",), "look": ("files", "image"),
          "research": ("thai", "search"), "packager": ("thai",), "analyst": ("thai",),
-         "animator": ("files", "image"), "planner": ("thai", "files"), "thumbnail": ("thai", "files")}
+         "animator": ("files", "image"), "planner": ("thai", "files"), "thumbnail": ("thai", "files", "image")}
 ABILITY_TH = {"thai": "ภาษาไทย + JSON", "files": "อ่านเขียนไฟล์", "image": "ดูภาพ", "search": "ค้นเว็บ"}
 
 

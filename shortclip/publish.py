@@ -608,6 +608,9 @@ class Poster:
                 if r is not None and r.status_code in (200, 201):
                     v = r.json()
                     vid = v["id"]
+                    if o.get("cover"):
+                        self._set(post_id, remote_id=vid, url=f"https://youtube.com/shorts/{vid}")  # first: the wait below is long
+                        self._youtube_processed(vid)
                     thumb = self._youtube_thumb(vid, o.get("cover"))
                     self._set(post_id, status="published" if o["privacy"] == "public" else "published_private",
                               remote_id=vid, url=f"https://youtube.com/shorts/{vid}",
@@ -629,6 +632,21 @@ class Poster:
                 if q.status_code == 308:
                     rng = q.headers.get("Range")
                     offset = int(rng.split("-")[1]) + 1 if rng else 0
+
+    PROCESS_POLL = (15, 40)  # seconds, times: about 10 minutes
+
+    def _youtube_processed(self, video_id: str) -> None:
+        """A cover sent while YouTube still processes a Short may be ignored: wait for it, but not forever."""
+        for _ in range(self.PROCESS_POLL[1]):
+            try:
+                r = self.http.get(url("yt_api") + "/videos", params={"part": "processingDetails", "id": video_id},
+                                  headers=self.acc._auth("youtube"), timeout=30)
+                items = r.json().get("items") or [{}]
+            except (requests.RequestException, ValueError):
+                return
+            if (items[0].get("processingDetails") or {}).get("processingStatus") != "processing":
+                return
+            time.sleep(self.PROCESS_POLL[0])
 
     def _youtube_thumb(self, video_id: str, cover: dict | None) -> str:
         """Custom thumbnail. YouTube needs a phone-verified channel for this; a refusal is reported

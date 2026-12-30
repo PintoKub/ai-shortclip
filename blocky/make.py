@@ -6,6 +6,7 @@
   python3 blocky/make.py check   blocky/series/huss-town/ep2 [--script]   # gates only (free)
   python3 blocky/make.py approve blocky/series/huss-town/ep2              # you: script is OK
   python3 blocky/make.py build   blocky/series/huss-town/ep2              # voice → timeline → look → mix → render → QA → snaps → cover
+  python3 blocky/make.py cover   EPDIR [--note "..."]                    # Claude designs 3 covers and picks one
   python3 blocky/make.py build   EPDIR --only render|audio|qa|snap|cover  # one stage
   python3 blocky/make.py review  EPDIR                                    # Visual QA report only, changes nothing
   python3 blocky/make.py preview EPDIR                                    # scrub the episode in a browser
@@ -28,7 +29,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
-from pipeline import agents, audio, playbook, timeline, tts, validate  # noqa: E402
+from pipeline import agents, audio, covers, playbook, timeline, tts, validate  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 
 STAGES = ["voice", "timeline", "look", "audio", "render", "qa", "snap", "cover"]
@@ -225,6 +226,8 @@ def build(epdir: Path, only: str | None, force: bool):
                 node(ev, "snap", epdir)
         if run("cover"):
             with ev.stage("cover", "designer", "ทำปก"):
+                if (epdir / "cover.json").exists() and not covers.load(epdir):  # the shots changed under it
+                    (epdir / "cover.json").unlink()
                 node(ev, "cover", epdir)
     except BaseException as exc:
         ev.end(False, str(exc))
@@ -244,6 +247,21 @@ def work(ev, stage: str, skill: str, task: str, epdir: Path, purse, model, scrip
             agents.note(epdir, stage, "gate", b, b)
         task = "The gate still refuses the file. Fix exactly these problems:\n- " + "\n- ".join(bad)
     raise GateError(f"{stage}: gate still fails: " + "; ".join(bad[:3]))
+
+
+def cmd_cover(epdir: Path, model: str | None, note: str):
+    if not (epdir / "out/timeline.json").exists():
+        raise GateError("build the clip first")
+    ev = Events(epdir)
+    ev.start("cover", ["cover"])
+    try:
+        with ev.stage("cover", "designer", "ออกแบบปก 3 แบบ"):
+            usd = covers.design(epdir, ev, lambda d: node(ev, "cover", d), model, note)
+    except BaseException as exc:
+        ev.end(False, str(exc))
+        raise
+    ev.end(True, "เสร็จ")
+    print(f"covers ready (${usd:.2f}):", epdir / "out/cover_sheet.jpg")
 
 
 def cmd_new(series: str, ep: int, idea: str, model: str | None, revise: str = "", rounds: int = 2, strict: bool = False):
@@ -331,11 +349,11 @@ def main():
     n.add_argument("--revise", default="", help="keep the script, change only this")
     n.add_argument("--rounds", type=int, default=2, choices=[1, 2, 3], help="writer/critic rounds")
     n.add_argument("--strict", action="store_true", help="stop before the shots if the critic is not satisfied")
-    for name in ("check", "approve", "preview", "review", "direct"):
+    for name in ("check", "approve", "preview", "review", "direct", "cover"):
         q = sub.add_parser(name); q.add_argument("epdir", type=Path)
         if name == "check":
             q.add_argument("--script", action="store_true", help="script.json only")
-        if name == "direct":
+        if name in ("direct", "cover"):
             q.add_argument("--model"); q.add_argument("--note", default="", help="what you want changed; other shots stay")
     b = sub.add_parser("build"); b.add_argument("epdir", type=Path)
     b.add_argument("--only", choices=STAGES); b.add_argument("--force", action="store_true")
@@ -345,6 +363,8 @@ def main():
             cmd_new(a.series, a.ep, a.idea, a.model, a.revise, a.rounds, a.strict)
         elif a.cmd == "review":
             cmd_review(a.epdir.resolve())
+        elif a.cmd == "cover":
+            cmd_cover(a.epdir.resolve(), a.model, a.note)
         elif a.cmd == "direct":
             cmd_direct(a.epdir.resolve(), a.model, a.note)
         elif a.cmd == "check" and (a.script or os.environ.get("CLAUDECODE")):

@@ -1,14 +1,14 @@
 {
  "channel": "เมืองนี้โจรเยอะ",
- "voice": {"engine": "gtranslate", "lang": "th", "speed": 1.48},
+ "voice": {"engine": "local", "voice": "ton", "speed": 1.0},
  "voices": {
-  "crook": {"speaker": "ch4", "pitch": 0.78, "speed": 1.4},
-  "tun": {"speaker": "ch2", "pitch": 1.28, "speed": 1.4},
-  "mayor": {"speaker": "ch3", "pitch": 0.88, "speed": 1.4},
-  "officer": {"speaker": "ch5", "pitch": 1.1, "speed": 1.4},
-  "aunt": {"speaker": "ch6", "pitch": 1.18, "speed": 1.35}
+  "crook": {"speaker": "ch4", "voice": "khem", "speed": 1.05},
+  "tun": {"speaker": "ch2", "voice": "tun", "speed": 1.05},
+  "mayor": {"speaker": "ch3", "voice": "lung", "speed": 1.05},
+  "officer": {"speaker": "ch5", "voice": "kaew", "speed": 1.05},
+  "aunt": {"speaker": "ch6", "voice": "juk", "speed": 1.05}
  },
- "voice_note": "gtranslate has no commercial licence: drafts only. Before the first public post set voice.engine to 'gcloud' (needs GOOGLE_TTS_API_KEY).",
+ "voice_note": "Local VoxCPM2 voices (Apache-2.0, commercial use allowed): blocky/voices. Install once: python3 blocky/pipeline/voices.py setup",
  "signature": {"word": "ติ๊ง!", "sound": "ting"},
  "gates": {"facts": true, "hidden_prop": "blackhat", "flag_card": true},
  "visual_qa": true,

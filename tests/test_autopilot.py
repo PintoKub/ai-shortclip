@@ -340,12 +340,23 @@ class YouTubeTests(PublishBase):
         rows = []
         youtube.LoopPoster(self.root, self.acc, rows.append).upload(self.video, {
             "title": "ชื่อคลิป", "caption": "c", "tags": ["a"], "privacy": "public", "publish_at": "2027-01-02T12:00:00Z",
-            "synthetic": True, "made_for_kids": False}, None)
+            "synthetic": True, "made_for_kids": False})
         st = self.state.yt_meta["status"]
         self.assertEqual((st["privacyStatus"], st["publishAt"]), ("private", "2027-01-02T12:00:00Z"))
         first = next(i for i, r in enumerate(rows) if r.get("sending"))
         got = next(i for i, r in enumerate(rows) if r.get("remote_id"))
         self.assertLess(first, got)
+
+    def test_the_cover_waits_until_youtube_has_processed_the_video(self):
+        self.connect("youtube")
+        cover = self.root / "cover.png"
+        self.assertEqual(youtube.set_cover(self.root, self.acc, "vid12345678", cover), "no cover file")
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:s=108x192", "-frames:v", "1", str(cover)], check=True)
+        self.state.yt_busy = 1
+        self.assertEqual(youtube.set_cover(self.root, self.acc, "vid12345678", cover), "")
+        self.assertFalse(getattr(self.state, "thumbs", []))
+        self.assertEqual(youtube.set_cover(self.root, self.acc, "vid12345678", cover), "set")
+        self.assertEqual(self.state.thumbs[0][0], "vid12345678")
 
     def test_statistics_and_missing_permission(self):
         self.connect("youtube")

@@ -72,6 +72,7 @@ function inbox() {
     return `<div class="ask${clip && e.has_video ? "" : " plain"}" data-ep="${e.n}">${clip && e.has_video ? `<video controls preload="none" playsinline poster="${file("cover.png")}" src="${file("draft.mp4")}"></video>` : ""}
       <div><h2>EP.${e.n} ${esc(e.title)}</h2><div>${esc(e.needs || e.error)}</div>
       ${e.package && clip ? `<p><b>${esc(e.package.title)}</b><br><span class="muted">${esc(e.package.caption).replace(/\n+/g, "<br>")}</span></p>` : ""}
+      ${e.covers ? `<div class="covers" role="group" aria-label="เลือกปก">${e.covers.ideas.map((t, i) => `<button data-act="cover" data-pick="${i + 1}" aria-pressed="${e.covers.pick === i + 1}" title="${esc(t)}"><img src="${file(`cover_${i + 1}.png`)}&v=${e.covers.v}" alt="ปกแบบที่ ${i + 1}" loading="lazy"><span>${e.covers.pick === i + 1 ? "✓ ใช้ปกนี้" : `แบบที่ ${i + 1}`}</span></button>`).join("")}</div>` : ""}
       ${(e.warnings || []).length ? `<div class="banner">ควรรู้ก่อนอนุมัติ<ul>${e.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>` : ""}
       ${e.script ? `<div class="lines">${e.script.map((l) => `<p><b>${esc(l.beat)}</b>${l.voice ? `<b>${esc(l.voice)}</b>` : ""}${esc(l.text)}</p>`).join("")}</div>` : ""}
       ${e.error ? `<details><summary>ข้อความผิดพลาด</summary><div class="lines">${esc(e.error)}</div></details>` : ""}
@@ -146,7 +147,7 @@ const log = () => `<h2>บันทึก</h2>${D.events.slice(0, 12).map(ev).jo
 const ev = (e) => `<div class="item"><time>${when(e.t)}</time>${{ error: "⚠ ", warn: "⚠ ", learn: "🎓 ", ask: "✋ ", owner: "👤 " }[e.level] || ""}${esc(e.msg)}</div>`;
 
 // ---------------------------------------------------------------- models
-const AGENT = { research: "🔎 นักค้นข้อมูล", writer: "🧠 นักเขียน", critic: "🧐 นักวิจารณ์", director: "🎬 ผู้กำกับ", look: "👁 Visual QA", packager: "🏷 คนตั้งชื่อ", analyst: "🎓 นักวิเคราะห์" };
+const AGENT = { research: "🔎 นักค้นข้อมูล", writer: "🧠 นักเขียน", critic: "🧐 นักวิจารณ์", director: "🎬 ผู้กำกับ", look: "👁 Visual QA", packager: "🏷 คนตั้งชื่อ", thumbnail: "🖼 คนทำปก", analyst: "🎓 นักวิเคราะห์" };
 let M = null, ids = [];
 function models() {
   const row = (r) => `<tr><td>${AGENT[r.role]}</td><td><select data-role="${r.role}" aria-label="โมเดลของ ${AGENT[r.role]}">${M.choices.map((c) => {
@@ -190,6 +191,7 @@ document.addEventListener("click", (ev) => {
   const ep = box?.dataset.ep;
   if (act === "reject") return send(act, { ep, note: $("textarea", box).value, target: $("select", box).value, remember: $("input[type=checkbox]", box).checked });
   if (act === "video") return send(act, { ep, video_id: $("input", box).value.trim() });
+  if (act === "cover") return send(act, { ep, pick: +b.dataset.pick });
   if (act === "skip" && !confirm(`ข้าม EP.${ep}?`)) return;
   send(act, ep ? { ep } : {});
 });

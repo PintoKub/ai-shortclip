@@ -37,7 +37,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
-from pipeline import agents, learn, playbook, tts, youtube  # noqa: E402
+from pipeline import agents, covers, learn, playbook, tts, youtube  # noqa: E402
 from pipeline.events import Events  # noqa: E402
 from shortclip.publish import Accounts, PublishError  # noqa: E402
 
@@ -168,6 +168,9 @@ class Hands:
     def build(self, epdir: Path) -> None:
         self._make(epdir, "build", epdir, *([] if (epdir / "APPROVED").exists() else ["--force"]))
 
+    def cover(self, epdir: Path, note: str = "") -> None:
+        self._make(epdir, "cover", epdir, *(["--note", note] if note else []))
+
     def package(self, epdir: Path, facts: dict) -> dict:
         return self._ask(epdir, "packager", "clip-packager", json.dumps(facts, ensure_ascii=False), PACKAGE)["answer"]
 
@@ -182,7 +185,10 @@ class Hands:
         return bool(self.acc.status()["youtube"]["connected"])
 
     def upload(self, epdir: Path, options: dict, save) -> None:
-        youtube.LoopPoster(self.root, self.acc, save).upload(epdir / "out/draft.mp4", options, epdir / "out/cover.png")
+        youtube.LoopPoster(self.root, self.acc, save).upload(epdir / "out/draft.mp4", options)
+
+    def thumbnail(self, epdir: Path, video_id: str) -> str:
+        return youtube.set_cover(self.root, self.acc, video_id, epdir / "out/cover.png")
 
     def video(self, video_id: str) -> dict | None:
         return youtube.video_status(self.acc, video_id)
@@ -453,6 +459,10 @@ class Autopilot:
             facts["fix"] = bad
         if bad:
             raise RuntimeError("title: " + "; ".join(bad))
+        try:
+            self.hands.cover(d)
+        except Exception as exc:  # the simple cover from the build is still there: never lose a clip over this
+            self.say(f"EP.{n} ทำปก 3 แบบไม่สำเร็จ ใช้ปกพื้นฐานไปก่อน: {str(exc)[:160]}", ep=n, node="package")
         pub, show = self.bible().get("publish") or {}, self.channel.get("channel") or self.sdir.name
         urls = [f["url"] for f in (agents.read_json(d / "facts.json") or {}).get("facts", [])]
         tags = [t.strip("# ") for t in [*pub.get("tags", []), *got["tags"]] if t.strip("# ")]
@@ -498,6 +508,13 @@ class Autopilot:
         return {}
 
     def node_live(self, n, e):
+        if not e.get("thumb") and self.now() < e["publish_at"] + DAY:
+            got = self.hands.thumbnail(self.epdir(n), e["video_id"])
+            if not got:  # YouTube ignores a cover that arrives before it has finished processing the video
+                raise Wait(300)
+            with self.store.edit() as st:
+                st["episodes"][str(n)]["thumb"] = got
+            self.say(f"EP.{n} " + ("ใส่ปกบน YouTube แล้ว" if got == "set" else f"YouTube ไม่รับปก ({got}) ใส่เองได้ใน YouTube Studio"), ep=n, node="live")
         if self.now() < e["publish_at"] + 900:
             raise Wait(e["publish_at"] + 900 - self.now())
         v = self.hands.video(e["video_id"])
@@ -621,7 +638,7 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
     store, now = Store(series_dir), now or time.time()
     with store.edit() as s:
         e = s["episodes"].get(str(ep)) if ep is not None else None
-        if act in ("approve", "reject", "retry", "skip", "video") and e is None:
+        if act in ("approve", "reject", "retry", "skip", "video", "cover") and e is None:
             raise ValueError(f"EP.{ep} is not in the loop")
         if act == "approve":
             if e["status"] != "human" or e["node"] not in ("write", "ok_script", "ok_clip"):
@@ -661,8 +678,13 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
             vid = str(a.get("video_id", ""))
             if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
                 raise ValueError("a YouTube video id has 11 characters")
-            e.update(video_id=vid, url=f"https://youtube.com/shorts/{vid}", upload="sent", publish_at=e.get("publish_at") or now, node="live", status="ready", needs="")
+            e.update(thumb="yours", video_id=vid, url=f"https://youtube.com/shorts/{vid}", upload="sent", publish_at=e.get("publish_at") or now, node="live", status="ready", needs="")
             msg = f"ผูก EP.{ep} กับคลิป {vid}"
+        elif act == "cover":
+            if e.get("thumb"):
+                raise ValueError("the cover is already on YouTube: change it in YouTube Studio")
+            covers.pick(Path(series_dir) / f"ep{ep}", int(a.get("pick", 0)))
+            msg = f"คุณเลือกปกแบบที่ {int(a['pick'])} ของ EP.{ep}"
         elif act == "mode":
             if a.get("mode") not in MODES:
                 raise ValueError(f"mode must be one of {', '.join(MODES)}")

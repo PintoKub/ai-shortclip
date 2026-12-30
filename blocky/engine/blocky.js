@@ -896,14 +896,49 @@ function frame(t, shot) {
 }
 
 window.renderAt = (t) => { const shot = shotAt(t); frame(t, shot); return true; };
-window.coverAt = (t) => {
-  window.renderAt(t);
-  $("subs").style.opacity = 0; $("label").style.opacity = 0; $("end").style.opacity = 0; $("title").style.opacity = 0; $("badge").style.opacity = 0;
-  const lines = (TL.cover && TL.cover.text) || CH.cover_text || [TL.title];
-  const c = $("cover"); c.style.display = "block";
-  c.querySelector(".c1").innerHTML = lines.map((s, i) => (i === lines.length - 1 ? `<b>${s}</b>` : s)).join("<br>");
+// opt: {text, sticker, side, tone, low, cam, cast: {"ch4": {"mood": "evil"}}}: one cover idea; the scene is a shot, re-framed for a still
+window.coverAt = (t, opt) => {
+  opt = opt || TL.cover || {};
+  const base = shotAt(t), who = opt.cast || {};
+  const shot = { ...base, shake: 0, phone: opt.keep_phone ? base.phone : null, cam: opt.cam ? { ...opt.cam } : base.cam, cast: (base.cast || []).map((c) => ({ ...c, ...(who[c.id] || {}) })) };
+  frame(t, shot);
+  if (opt.focus) { // frame this person's face: the free space is under the text
+    const k = shot.cast.find((c) => c.id === opt.focus), a = avatars.get(k.as ? `${k.id}:${k.as}` : k.id), at = (y, z) => a.head.localToWorld(new THREE.Vector3(0, y, z));
+    const face = at(0.42, 0.47), high = at(0.65, 0.47).distanceTo(at(0.2, 0.47)), n = face.clone().sub(at(0.42, -0.45)).setY(0).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), ((opt.angle || 0) * Math.PI) / 180);
+    const unit = high / (opt.size || 420), d = (unit * H) / (2 * Math.tan((25 * Math.PI) / 180)), y = opt.low ? 560 : (opt.text || []).length === 1 ? 780 : 890;
+    const from = face.clone().addScaledVector(n, d).add(new THREE.Vector3(0, opt.up || 0, 0)).sub(setOrigin), look = face.clone().add(new THREE.Vector3(0, (y - H / 2) * unit, 0)).sub(setOrigin);
+    shot.cam = { from: from.toArray(), look: look.toArray(), fov: 50 };
+    frame(t, shot);
+  }
+  for (const id of ["subs", "label", "end", "title", "badge", "flash"]) $(id).style.opacity = 0;
+  const lines = opt.text || CH.cover_text || [TL.title], c = $("cover"), c1 = c.querySelector(".c1"), c3 = c.querySelector(".c3");
+  c.style.display = "block"; c.className = `${opt.tone || "yellow"}${opt.low ? " low" : ""}`;
+  c1.replaceChildren(...lines.map((s, i) => { const e = document.createElement("span"); e.textContent = s; if (i === lines.length - 1) e.className = "hot"; return e; }));
+  let small = 999;
+  for (const e of c1.children) { // as big as the frame allows
+    e.style.fontSize = "100px"; e.style.width = "max-content";
+    const px = Math.min(210, Math.floor((100 * (e.className ? 940 : 1000)) / (e.offsetWidth + (e.className ? 0 : 16))));
+    e.style.fontSize = px + "px"; small = Math.min(small, px);
+  }
+  c3.style.display = opt.sticker ? "block" : "none"; c3.textContent = opt.sticker || ""; c3.className = "c3 " + (opt.side === "left" ? "left" : "right");
   c.querySelector(".namechip").textContent = TL.title.split(":")[0].trim();
-  return true;
+  // what would spoil it, measured
+  const faults = [], texts = [...c1.children].map(rectOf), boxes = [...texts, ...(opt.sticker ? [rectOf(c3)] : [])];
+  if (small < 130) faults.push(`text is only ${small}px: use fewer letters per line (at most about 10)`);
+  if (boxes.some((r) => r.x < 0 || r.x + r.w > W)) faults.push("text or sticker leaves the frame");
+  let best = 0;
+  for (const k of shot.cast) {
+    const id = k.as ? `${k.id}:${k.as}` : k.id, a = avatars.get(id); if (!a) continue;
+    const pts = [[0, 0.47], [-0.3, 0.65], [0.3, 0.65], [-0.3, 0.2], [0.3, 0.2]].map(([x, y]) => a.head.localToWorld(new THREE.Vector3(x, y, 0.47))), pr = pts.map(project);
+    const xs = pr.map((p) => p.x), ys = pr.map((p) => p.y), r = { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+    const back = a.head.localToWorld(new THREE.Vector3(0, 0.47, -0.45)), facing = pts[0].clone().sub(back).normalize().dot(camera.position.clone().sub(pts[0]).normalize());
+    if (facing < 0.3 || !pr.every((p) => p.vis)) continue;
+    const seen = pr.filter((p, i) => p.x > 0 && p.x < W && p.y > 0 && p.y < H && !boxes.some((b) => p.x > b.x - 10 && p.x < b.x + b.w + 10 && p.y > b.y - 10 && p.y < b.y + b.h + 10) && !blockedBy(pts[i], (o) => o.userData.avatar === id)).length;
+    if (seen === 5) best = Math.max(best, r.h);
+    else if (r.h > 150) faults.push(`the face of ${k.id} is covered or cut (face x ${Math.round(r.x)}..${Math.round(r.x + r.w)}, y ${Math.round(r.y)}..${Math.round(r.y + r.h)}; the text ends at y ${Math.round(Math.max(...texts.map((b) => b.y + b.h)))})`);
+  }
+  if (best < 170) faults.push(`no clear face at least 170px high (biggest: ${Math.round(best)}px): frame a face with focus and size`);
+  return faults;
 };
 
 // ---------------------------------------------------------------- layout audit: faults found by geometry, no LLM, no cost

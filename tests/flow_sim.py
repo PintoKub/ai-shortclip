@@ -105,6 +105,14 @@ class SimHands:
         save({"sending": True})
         save({"remote_id": vid, "url": f"https://youtube.com/shorts/{vid}"})
 
+    def cover(self, d, note=""):
+        self._maybe_fail("cover")
+        self._spend(d, 0.1)
+
+    def thumbnail(self, d, vid):
+        self.calls.append("thumbnail")
+        return "" if self.calls.count("thumbnail") < 2 else "set"  # still processing at first
+
     def video(self, vid):
         return {"privacy": "public", "why": None}
 

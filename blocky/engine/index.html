@@ -68,11 +68,17 @@
   #end .e2 { margin-top: 10px; font-weight: 700; font-size: 72px; color: #fff; paint-order: stroke fill; -webkit-text-stroke: 12px #000; }
   #end .btn { display: inline-block; margin-top: 70px; font-weight: 700; font-size: 78px; color: #fff; background: #ff2d55;
               padding: 10px 70px 22px; border: 10px solid #000; border-radius: 80px; box-shadow: 0 14px 0 #000; }
-  #cover { position: absolute; inset: 0; display: none; }
-  #cover .c1 { position: absolute; left: 0; right: 0; top: 150px; text-align: center; font-weight: 700; font-size: 124px; white-space: nowrap; line-height: 1.12;
-               color: #fff; paint-order: stroke fill; -webkit-text-stroke: 22px #000; text-shadow: 0 16px 0 #000; }
-  #cover .c1 b { color: #ffd23f; }
-  #cover .c2 { position: absolute; left: 0; right: 0; bottom: 250px; text-align: center; }
+  /* cover: read at the size of a stamp in the Shorts grid, so few words, very big */
+  #cover { position: absolute; inset: 0; display: none; background: linear-gradient(rgba(8,8,24,.62), rgba(8,8,24,0) 34%, rgba(8,8,24,0) 80%, rgba(8,8,24,.5)); --tone: #ffd23f; --ink: #111; }
+  #cover.red { --tone: #ff2f3d; --ink: #fff; } #cover.blue { --tone: #1f7bff; --ink: #fff; } #cover.green { --tone: #19c463; --ink: #111; } #cover.pink { --tone: #ff3d9a; --ink: #fff; }
+  #cover .c1 { position: absolute; left: 0; right: 0; top: 80px; display: flex; flex-direction: column; align-items: center; gap: 14px; font-weight: 700; white-space: nowrap; line-height: 1.22; }
+  #cover.low .c1 { top: auto; bottom: 330px; }
+  #cover .c1 span { display: block; color: #fff; paint-order: stroke fill; -webkit-text-stroke: .15em #000; text-shadow: 0 .09em 0 #000; }
+  #cover .c1 span.hot { color: var(--ink); background: var(--tone); -webkit-text-stroke: 0; text-shadow: none; padding: 0 .28em .1em; border: 12px solid #000; border-radius: .18em; box-shadow: 0 18px 0 #000; transform: rotate(-3deg); }
+  #cover .c3 { position: absolute; display: none; top: 1230px; font-weight: 700; font-size: 150px; line-height: 1.15; text-align: center; white-space: nowrap; color: #fff; background: #ff2f3d; border: 12px solid #000; border-radius: 40px; padding: 6px 44px 24px; box-shadow: 0 16px 0 #000; }
+  #cover.yellow .c3, #cover.green .c3, #cover.blue .c3, #cover.pink .c3 { background: #ff2f3d; } #cover.red .c3 { background: #ffd23f; color: #111; }
+  #cover .c3.left { left: 44px; transform: rotate(-9deg); } #cover .c3.right { right: 44px; transform: rotate(8deg); }
+  #cover .c2 { position: absolute; left: 0; right: 0; bottom: 130px; text-align: center; } #cover .c2 .namechip { font-size: 64px; }
   #controls { position: fixed; left: 1100px; top: 20px; color: #fff; font: 16px sans-serif; display: none; }
 </style>
 <script type="importmap">
@@ -92,7 +98,7 @@
     <div id="hussLayer"></div>
     <div id="subs"></div>
     <div id="end"><div class="e1">EP.2 เร็ว ๆ นี้</div><div class="e2">ใครจะฮึสแทนคุณ?</div><div class="btn">กดติดตาม</div></div>
-    <div id="cover"><div class="c1"></div><div class="c2"><span class="namechip">EP.1</span></div></div>
+    <div id="cover"><div class="c1"></div><div class="c3"></div><div class="c2"><span class="namechip">EP.1</span></div></div>
   </div>
   <div id="flash"></div>
 </div>

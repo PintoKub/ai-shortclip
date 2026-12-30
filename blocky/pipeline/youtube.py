@@ -30,15 +30,28 @@ class LoopPoster(Poster):
             row["sending"] = True  # YouTube opened an upload: from here on a blind retry could make a second copy
         self._save(row)
 
-    def upload(self, video: Path, options: dict, cover: Path | None) -> None:
+    def upload(self, video: Path, options: dict) -> None:
         o = clean_options("youtube", options)
         if options.get("publish_at"):
             o["publish_at"] = options["publish_at"]
-        if cover and cover.exists():
-            jpg = cover.with_name("cover_youtube.jpg")
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(cover), "-q:v", "4", str(jpg)], check=True)
-            o["cover"] = {"file": str(jpg.resolve().relative_to(self.root.resolve())), "frame_ms": 0}
         self._youtube(0, video, o)
+
+
+def set_cover(root: Path, acc: Accounts, video_id: str, cover: Path) -> str:
+    """→ "set", a reason why not, or "" while YouTube is still processing the video (a cover sent now may be ignored)."""
+    if not cover.exists():
+        return "no cover file"
+    r = _json(acc.http.get(url("yt_api") + "/videos", params={"part": "processingDetails", "id": video_id},
+                           headers=acc._auth("youtube"), timeout=30), "YouTube processing")
+    state = ((r.get("items") or [{}])[0].get("processingDetails") or {}).get("processingStatus")
+    if state == "processing":
+        return ""
+    jpg = cover.with_name("cover_youtube.jpg")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(cover), "-q:v", "3", str(jpg)], check=True)
+    got = Poster(root, None, acc)._youtube_thumb(video_id, {"file": str(jpg.resolve().relative_to(Path(root).resolve())), "frame_ms": 0})
+    if got.startswith("error"):
+        raise PublishError(got)  # network: the loop tries again
+    return got
 
 
 def iso(t: float) -> str:
