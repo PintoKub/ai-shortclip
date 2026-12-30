@@ -95,7 +95,7 @@ cd blocky/engine && npm ci && cd ../..        # three.js
 ### เสียงพากย์ในเครื่อง (ใช้หารายได้ได้ ฟรี ไม่ต้องต่อเน็ตหลังติดตั้ง)
 
 ```bash
-python3 blocky/pipeline/voices.py setup                      # ครั้งเดียว: พื้นที่ราว 13 GB, แรมว่างราว 6 GB (มีการ์ดจอ NVIDIA จะเร็วขึ้นมาก)
+python3 blocky/pipeline/voices.py setup                      # ครั้งเดียว: พื้นที่ราว 8 GB (มีการ์ดจอ NVIDIA: 13 GB), แรมว่างราว 6 GB (มีการ์ดจอ NVIDIA จะเร็วขึ้นมาก)
 python3 blocky/pipeline/voices.py list
 python3 blocky/pipeline/voices.py say ton "สวัสดีครับ" out.wav
 ```

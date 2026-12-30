@@ -1,6 +1,6 @@
 """Local narrator voices: free, offline, allowed in videos that earn money.
 
-  python3 blocky/pipeline/voices.py setup            # once: installs the engine and model (about 12 GB on disk)
+  python3 blocky/pipeline/voices.py setup            # once: installs the engine and model (about 8 GB, 13 GB with an NVIDIA card)
   python3 blocky/pipeline/voices.py list
   python3 blocky/pipeline/voices.py say ton "สวัสดี" out.wav
 
@@ -28,6 +28,7 @@ VOICES = ROOT / "blocky/voices"
 HOME = Path(os.environ.get("BLOCKY_VOICE_HOME") or ROOT / "db/voice-model")
 REPO, REV = "openbmb/VoxCPM2", "7936080b41163874f38610f46f438e2c0757f9fd"
 PACKAGES = ["voxcpm==2.0.3", "torch==2.9.1", "torchaudio==2.9.1", "torchcodec<0.10", "soundfile"]
+CPU_TORCH = ["--index-url", "https://download.pytorch.org/whl/cpu", "torch==2.9.1", "torchaudio==2.9.1"]  # 5 GB smaller
 SETUP = "python3 blocky/pipeline/voices.py setup"
 
 
@@ -175,14 +176,16 @@ def _worker(model_dir: str) -> None:
 
 def setup() -> None:
     HOME.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(HOME).free < 14e9 and not ready():
-        raise VoiceError(f"needs about 14 GB free in {HOME} (set BLOCKY_VOICE_HOME to use another disk)")
+    gpu = bool(shutil.which("nvidia-smi"))
+    room = 14 if gpu else 10
+    if shutil.disk_usage(HOME).free < room * 1e9 and not ready():
+        raise VoiceError(f"needs about {room} GB free in {HOME} (set BLOCKY_VOICE_HOME to use another disk)")
     env, uv = HOME / "env", shutil.which("uv")
     works = python().exists() and subprocess.run([str(python()), "-c", "import voxcpm"], capture_output=True).returncode == 0
     if not works:
         if uv:
             subprocess.run([uv, "venv", "-q", "--clear", "--python", "3.12", str(env)], check=True)
-            subprocess.run([uv, "pip", "install", "--python", str(python()), *PACKAGES], check=True)
+            install = [uv, "pip", "install", "--python", str(python())]
         else:
             py = next((p for p in ("python3.12", "python3.11", "python3.10") if shutil.which(p)), None)
             if not py and (3, 10) <= sys.version_info[:2] <= (3, 12):
@@ -190,7 +193,10 @@ def setup() -> None:
             if not py:
                 raise VoiceError("needs Python 3.10-3.12, or uv (https://docs.astral.sh/uv/), which fetches one")
             subprocess.run([py, "-m", "venv", "--clear", str(env)], check=True)
-            subprocess.run([str(python()), "-m", "pip", "install", *PACKAGES], check=True)
+            install = [str(python()), "-m", "pip", "install"]
+        if not gpu:  # first, so that the next line finds torch in place and leaves the graphics card libraries out
+            subprocess.run([*install, *CPU_TORCH], check=True)
+        subprocess.run([*install, *PACKAGES], check=True)
     subprocess.run([str(python()), "-c", "import sys; from huggingface_hub import snapshot_download as d; d(sys.argv[1], revision=sys.argv[2], local_dir=sys.argv[3])",
                     REPO, REV, str(HOME / "model")], check=True)
     (HOME / "model/.complete").write_text(REV)

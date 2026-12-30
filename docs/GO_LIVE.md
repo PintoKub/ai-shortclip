@@ -16,7 +16,7 @@ YouTube login that is saved there. The live site keeps working the whole time.
 - How the public name reaches it: usually a `cloudflared` service pointing at a port.
 - In the live folder: is it a git clone of this repo? `git remote -v`, `git status --short`, `git log -1`.
 - Is `secrets/publish/youtube.json` there?
-- Room: `nproc`, `free -g`, `df -h`. The voices need about 14 GB of disk and 6 GB of free memory.
+- Room: `nproc`, `free -g`, `df -h`. The voices need about 8 GB of disk (13 GB with an NVIDIA card) and 6 GB of free memory.
 
 Tell the owner in a few lines what you found, and which of these two ways fits:
 

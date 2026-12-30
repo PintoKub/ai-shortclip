@@ -125,5 +125,24 @@ class CatalogTests(unittest.TestCase):
                     self.assertIn(who.get("voice", c["voice"]["voice"]), voices.catalog(), p)
 
 
+class SetupTests(unittest.TestCase):
+    def installs(self, card):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        ran = []
+        with mock.patch.object(voices, "HOME", Path(t.name)), mock.patch.object(voices.subprocess, "run", lambda a, **k: ran.append([str(x) for x in a])), \
+                mock.patch.object(voices.shutil, "which", lambda n: f"/bin/{n}" if n == "uv" or (card and n == "nvidia-smi") else None), \
+                mock.patch.object(voices.shutil, "disk_usage", lambda p: mock.Mock(free=20e9)):
+            (Path(t.name) / "model").mkdir()
+            voices.setup()
+        return [a for a in ran if "install" in a]
+
+    def test_without_a_graphics_card_the_small_torch_goes_in_first(self):
+        small, rest = self.installs(card=False)
+        self.assertIn("https://download.pytorch.org/whl/cpu", small)
+        self.assertNotIn("https://download.pytorch.org/whl/cpu", rest)
+        self.assertEqual(len(self.installs(card=True)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
