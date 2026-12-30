@@ -64,13 +64,15 @@ function schedule() {
 // ---------------------------------------------------------------- control + inbox
 const MODES = { both: "ตรวจบทและคลิป", clip: "ตรวจคลิปก่อนโพสต์", none: "อัตโนมัติทั้งหมด" };
 function control() {
-  const on = D.running && !D.paused, c = D.config, yt = D.youtube;
+  const on = D.running && !D.paused, c = D.config, yt = D.youtube, now = D.running && D.episodes.find((e) => e.status === "running");
+  const mins = (t) => (t ? ` · ${Math.max(0, Math.round((D.now - t) / 60))} นาทีแล้ว` : "");
   $("#liveDot").textContent = on ? "● กำลังเดิน" : D.paused ? "● พัก" : "● หยุด"; $("#liveDot").className = "live " + (on ? "on" : "off");
   return `<div class="who"><h1>${esc(D.title)}</h1><div class="muted">${esc(D.note)}</div></div>
     <div>${on ? `<button class="btn" data-act="pause">⏸ พัก</button>` : `<button class="btn primary" data-start="1">▶ ${D.running ? "เดินต่อ" : "เริ่มวงจร"}</button>`}</div>
     <div><label for="mode">คุณตรวจเมื่อไร</label><select id="mode">${Object.entries(MODES).map(([k, v]) => `<option value="${k}"${k === c.mode ? " selected" : ""}>${v}</option>`).join("")}</select></div>
     <div><label for="usd">งบ Claude ต่อ 30 วัน ($)</label><input id="usd" type="number" min="1" max="1000" value="${+c.month_usd}"><div class="meter"><i style="width:${Math.min(100, (100 * D.spent) / c.month_usd)}%"></i></div><span class="muted">ใช้ไป $${D.spent.toFixed(2)}</span></div>
-    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<a class="ghost" href="/#accounts">ยังไม่ได้เชื่อม</a>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
+    <div><label>YouTube</label>${yt.connected ? `เชื่อมแล้ว ${esc(yt.account)}` : `<a class="ghost" href="/old#accounts">ยังไม่ได้เชื่อม</a>`}${yt.connected && !yt.stats ? `<div class="muted">ยังอ่านสถิติไม่ได้ เชื่อมใหม่อีกครั้ง</div>` : ""}${yt.connected ? (c.channel_id === yt.id ? `<div class="muted">✓ โพสต์ลงช่องนี้</div>` : `<div><button class="btn" data-act="channel">ใช้ช่องนี้</button></div>`) : ""}</div>
+    ${now ? `<div class="banner now">⚙ กำลังทำ ${EP()}${now.n} ${esc(now.title)} · ${esc(N[now.node]?.[2] || "")}${mins(now.started)} <a class="ghost" href="/blocky">ดูสด</a></div>` : ""}
     ${D.paused ? `<div class="banner">พักอยู่: ${esc(D.paused)}</div>` : ""}`;
 }
 function inbox() {
@@ -238,6 +240,7 @@ function hover(ev) {
 }
 document.addEventListener("pointermove", hover);
 document.addEventListener("click", (e) => { const h = e.target.closest?.('[data-hit="eps"]'); if (h?.dataset.n) { pick = +h.dataset.n; put("results", results()); } });
+if (/^#accounts/.test(location.hash)) location.replace("/old" + location.hash); // old links
 (async () => {
   try {
     const list = await call("/api/blocky/series"), want = new URLSearchParams(location.hash.slice(1)).get("s");

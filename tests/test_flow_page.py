@@ -46,6 +46,17 @@ class FlowPageTests(unittest.TestCase):
         with runner_lock(self.p.sdir):
             self.assertTrue(flow_page.state("demo")["running"])
 
+    def test_the_studio_knows_which_story_the_loop_works_on(self):
+        command(self.p.sdir, "mode", mode="clip", now=self.clock[0])
+        flow_sim.run(self.p, self.clock, 1)
+        with self.p.store.edit() as s:
+            s["episodes"]["2"].update(node="build", status="running")
+        (off,) = flow_page.with_loop(bs.list_series())
+        self.assertEqual((off["loop"]["on"], off["loop"]["ep"]), (False, None))  # a stopped loop works on nothing
+        with runner_lock(self.p.sdir):
+            (on,) = flow_page.with_loop(bs.list_series())
+        self.assertEqual((on["loop"]["ep"], on["loop"]["step"], on["loop"]["waiting"]), (2, "สร้างคลิป", 1))
+
     def test_three_covers_are_shown_and_one_can_be_picked(self):
         d = self.p.sdir / "ep1"
         (d / "out").mkdir(parents=True)

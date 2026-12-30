@@ -12,8 +12,9 @@
   <select id="seriesSel" aria-label="ซีรีส์"></select>
   <div class="grow"></div>
   <span id="liveDot" class="live off">● ว่าง</span>
-  <a class="ghost" href="/flow">🔁 Autopilot</a>
-  <a class="ghost" href="/">แดชบอร์ดเดิม</a>
+  <label class="muted follow"><input type="checkbox" id="autoChk" checked> ตาม Autopilot</label>
+  <a class="ghost" href="/">🔁 Autopilot</a>
+  <a class="ghost" href="/old">แดชบอร์ดเดิม</a>
 </header>
 
 <div class="layout">
@@ -31,6 +32,7 @@
   </aside>
 
   <main class="main">
+    <section class="card loopbar hidden" id="loopBar" role="status"></section>
     <section class="card ephead">
       <div>
         <div class="eyebrow" id="epEyebrow">—</div>

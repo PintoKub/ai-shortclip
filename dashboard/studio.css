@@ -150,3 +150,6 @@ dialog input, dialog textarea, dialog select { width: 100%; margin-top: 4px; }
   table.script td:nth-child(2) { width: 70px; }
 }
 table.script td:nth-child(2) { width: 84px; }
+.loopbar { padding: 12px 16px; border-left: 4px solid var(--lime); }
+.follow { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+.card.floor { padding-top: 54px; }

@@ -582,7 +582,7 @@ class Handler(BaseHTTPRequestHandler):
         body = (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
                 f"<title>{name}</title><body style='background:#0b0e14;color:#e8edf5;font:17px system-ui;padding:40px'>"
                 f"<h2>{'✓' if ok else '✗'} {name}</h2><p>{_html.escape(msg)[:400]}</p>"
-                f"<p><a style='color:#73a7ff' href='/#accounts'>กลับไปหน้า dashboard</a></p>").encode()
+                f"<p><a style='color:#73a7ff' href='/old#accounts'>กลับไปหน้า dashboard</a></p>").encode()
         self.send_response(200 if ok else 400)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -828,7 +828,9 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/" or not path.startswith(("/api", "/media")):
                     return self.redirect("/login")
                 return self.json_response({"error": "login required"}, 401)
-            if path == "/":
+            if path == "/":  # the page the owner uses every day
+                return self.file_response(FLOW_HTML)
+            if path == "/old":
                 return self.file_response(HTML)
             if path == "/blocky":
                 return self.file_response(BLOCKY_HTML)
@@ -977,7 +979,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise bs.StudioError("not found")
                 return bs.send_file(self, ROOT / "blocky/engine/fonts" / name)
             if path == "/api/blocky/series":
-                return self.json_response(bs.list_series())
+                from dashboard import flow_page
+                return self.json_response(flow_page.with_loop(bs.list_series()))
             s, e = q.get("s", ""), int(q.get("e") or 0)
             if path == "/api/blocky/ep":
                 return self.json_response(bs.episode(s, e))

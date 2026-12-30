@@ -118,6 +118,24 @@ def models_act(body: dict, root: Path = ROOT) -> dict:
     return {"ok": True, "msg": "บันทึกแล้ว"}
 
 
+STEP_TH = {"plan": "วางแผน", "research": "ค้นข้อมูล", "write": "เขียนบท", "ok_script": "บท", "build": "สร้างคลิป", "package": "ตั้งชื่อและทำปก", "ok_clip": "คลิป",
+           "publish": "อัปขึ้น YouTube", "live": "ตรวจการเผยแพร่", "measure": "อ่านสถิติ"}
+
+
+def with_loop(series: list[dict]) -> list[dict]:
+    """Tells the Studio which story each loop works on, so its page can follow along."""
+    for s in series:
+        d = bs.SERIES / s["slug"]
+        st = bs._load(d / "loop/state.json", {}) or {}
+        on = autopilot.is_running(d)
+        now = [(int(n), e) for n, e in (st.get("episodes") or {}).items() if on and e.get("status") == "running"]
+        s["standalone"] = bool((bs._load(d / "channel.json", {}) or {}).get("standalone"))
+        s["loop"] = {"on": on, "paused": st.get("paused", ""), "ep": now[0][0] if now else None,
+                     "step": STEP_TH.get(now[0][1]["node"], "") if now else "",
+                     "waiting": sum(e.get("status") in ("human", "stuck") for e in (st.get("episodes") or {}).values())}
+    return series
+
+
 def _launch(d: Path) -> None:
     with (d / "loop/runner.log").open("a") as log:
         subprocess.Popen([sys.executable, "-u", str(ROOT / "blocky/autopilot.py"), "run", d.name], cwd=ROOT, env=os.environ.copy(),

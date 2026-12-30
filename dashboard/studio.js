@@ -22,7 +22,8 @@ const DESKS = [
   { id: "cover", name: "ดีไซเนอร์", who: "ปก", emoji: "🖼", color: "#f3e08a", hat: "#ff3d7f" },
 ];
 const ICON = { run_start: "🚀", run_end: "🏁", stage_start: "▶", stage_end: "✓", log: "💬", progress: "⏳", gate: "🚦", agent: "🛠", agent_say: "💭", agent_done: "🧾", snap: "📸", qa: "🔍", approved: "✅", render_plan: "🧩" };
-const S = { series: [], slug: null, ep: null, data: null, offset: -1, events: [], stages: {}, workers: {}, running: false, timer: null, lastLiveSwap: 0 };
+const S = { series: [], slug: null, ep: null, data: null, offset: -1, events: [], stages: {}, workers: {}, running: false, timer: null, lastLiveSwap: 0, follow: true };
+const EP = () => (cur()?.standalone ? "เรื่องที่ " : "EP.");
 
 // ------------------------------------------------------------------ series + episodes
 async function loadSeries() {
@@ -30,27 +31,49 @@ async function loadSeries() {
   const sel = $("#seriesSel");
   sel.innerHTML = S.series.map((s) => `<option value="${esc(s.slug)}">${esc(s.title)}</option>`).join("");
   const q = new URLSearchParams(location.hash.slice(1));
-  S.slug = q.get("s") && S.series.some((x) => x.slug === q.get("s")) ? q.get("s") : S.series[0]?.slug;
+  const known = q.get("s") && S.series.some((x) => x.slug === q.get("s")), work = working();
+  S.follow = !known || q.has("auto"); $("#autoChk").checked = S.follow;
+  S.slug = S.follow ? (work || S.series.find((x) => x.slug === "scam-town") || S.series[0])?.slug : q.get("s");
   sel.value = S.slug || "";
   renderSide();
   const s = cur();
-  const ep = +q.get("e") || s?.episodes.at(-1)?.n;
-  if (ep) selectEp(ep);
+  const ep = (S.follow ? work?.loop.ep : +q.get("e")) || s?.episodes.at(-1)?.n;
+  if (ep) selectEp(ep); else schedule();
+  loopBar();
 }
+// the loop the page follows: one that is busy with a story, else one that is switched on
+const working = () => S.series.find((s) => s.loop?.ep) || S.series.find((s) => s.loop?.on);
+const byLoop = () => !!cur()?.loop?.on; // the loop runs this series: no hand controls that could get in its way
+function loopBar() {
+  document.querySelectorAll(".ephead .actions, #newEpBtn").forEach((x) => x.classList.toggle("hidden", byLoop()));
+  const w = working(), l = w?.loop, el = $("#loopBar");
+  el.classList.toggle("hidden", !w); if (!w) return;
+  const name = l.ep && (w.plan.find((p) => p.n === l.ep)?.title || ""), no = `${w.standalone ? "เรื่องที่ " : "EP."}${l.ep}`;
+  el.innerHTML = `<b>🔁 Autopilot</b> ${l.ep ? `กำลังทำ ${no} ${esc(name)} · <b>${esc(l.step)}</b>` : l.paused ? `พักอยู่: ${esc(l.paused)}` : "เดินอยู่ รอเวลาหรือรอคุณ"}` +
+    `${l.waiting ? ` · <a class="ghost" href="/#s=${esc(w.slug)}">✋ รอคุณ ${l.waiting} เรื่อง</a>` : ""}${l.ep && !S.follow ? ` <button class="btn" id="goLive">ไปดูงานนี้</button>` : ""}`;
+}
+async function followLoop() {
+  S.series = await api("/api/blocky/series");
+  const w = working();
+  if (S.follow && w?.loop.ep && (w.slug !== S.slug || w.loop.ep !== S.ep)) { S.slug = w.slug; $("#seriesSel").value = w.slug; await selectEp(w.loop.ep); }
+  loopBar(); renderSide();
+}
+function setFollow(on) { S.follow = on; $("#autoChk").checked = on; if (S.ep) location.hash = `s=${S.slug}&e=${S.ep}${on ? "&auto" : ""}`; return followLoop(); }
 const cur = () => S.series.find((s) => s.slug === S.slug);
 function renderSide() {
   const s = cur(); if (!s) { $("#seriesCard").innerHTML = `<p class="muted">ยังไม่มีซีรีส์ใน blocky/series/</p>`; return; }
   $("#seriesCard").innerHTML = `<div class="series"><h2>${esc(s.title)}</h2><p>${esc(s.logline)}</p><div class="cast">` +
     Object.entries(s.cast).map(([id, c]) => `<span class="castchip"><span class="mini" style="background:${esc(c.skin)};border-top:6px solid ${esc(c.hat_color)}"></span>${esc(c.name)}</span>`).join("") + `</div></div>`;
-  $("#epList").innerHTML = s.episodes.map((e) => `<div class="ep ${e.n === S.ep ? "on" : ""}" data-n="${e.n}"><b>EP.${e.n}</b><span class="t">${esc((e.title.split(":")[1] || e.title).trim())}</span><span class="pill s-${e.status}">${statusTH(e.status)}</span></div>`).join("") || `<p class="muted">ยังไม่มีตอน</p>`;
+  $("#epList").innerHTML = s.episodes.map((e) => `<div class="ep ${e.n === S.ep ? "on" : ""}" data-n="${e.n}"><b>${EP()}${e.n}</b><span class="t">${esc((e.title.split(":")[1] || e.title).trim())}</span><span class="pill s-${e.status}">${loopTH(e.status)}</span></div>`).join("") || `<p class="muted">ยังไม่มีตอน</p>`;
   const made = new Set(s.episodes.filter((e) => e.status !== "empty").map((e) => e.n));
-  $("#planList").innerHTML = s.plan.map((p) => `<div class="planitem"><b>EP.${p.n}</b> ${esc(p.title)}${made.has(p.n) ? " ✓" : `<div class="muted">${esc(p.summary).slice(0, 110)}…</div><button class="btn" data-plan="${p.n}">✨ ให้ Claude เขียน</button>`}</div>`).join("");
+  $("#planList").innerHTML = s.plan.map((p) => `<div class="planitem"><b>${EP()}${p.n}</b> ${esc(p.title)}${made.has(p.n) ? " ✓" : `<div class="muted">${esc(p.summary).slice(0, 110)}…</div>` + (byLoop() ? "" : `<button class="btn" data-plan="${p.n}">✨ ให้ Claude เขียน</button>`)}</div>`).join("");
 }
+const loopTH = (s) => (byLoop() && ["draft", "approved"].includes(s) ? "ในคิว" : statusTH(s));
 function statusTH(s) { return { done: "เสร็จ", rendering: "กำลังสร้าง", writing: "กำลังเขียน", draft: "รออนุมัติ", approved: "อนุมัติแล้ว", failed: "ติดปัญหา", empty: "ว่าง" }[s] || s; }
 
 async function selectEp(n) {
   S.ep = n; S.offset = -1; S.events = []; S.stages = {}; S.workers = {};
-  location.hash = `s=${S.slug}&e=${n}`;
+  location.hash = `s=${S.slug}&e=${n}${S.follow ? "&auto" : ""}`;
   $("#feed").innerHTML = "";
   renderSide();
   await refreshEp();
@@ -61,11 +84,11 @@ async function refreshEp() {
   if (!S.ep) return;
   S.data = await api(`/api/blocky/ep?s=${encodeURIComponent(S.slug)}&e=${S.ep}`);
   const d = S.data, sc = d.script || {};
-  const [series, title] = (sc.title || `EP.${S.ep}`).split(":");
+  const [series, title] = (sc.title || `${EP()}${S.ep}`).split(":");
   $("#epEyebrow").textContent = series?.trim() || "";
-  $("#epTitle").textContent = (title || series || "").trim() || `EP.${S.ep}`;
+  $("#epTitle").textContent = (title || series || "").trim() || `${EP()}${S.ep}`;
   const tl = d.timeline;
-  $("#epMeta").innerHTML = [`<span class="pill s-${d.status}">${statusTH(d.status)}</span>`, sc.lines ? `${sc.lines.length} บรรทัด` : "",
+  $("#epMeta").innerHTML = [`<span class="pill s-${d.status}">${loopTH(d.status)}</span>`, sc.lines ? `${sc.lines.length} บรรทัด` : "",
     tl ? `${tl.duration.toFixed(1)} วิ` : "", sc.hook_type ? `hook: ${esc(sc.hook_type)}` : "", d.approved ? "✅ อนุมัติบทแล้ว" : ""].filter(Boolean).join(" · ");
   const running = !!d.run?.running;
   $("#approveBtn").textContent = d.approved ? "↩ ยกเลิกอนุมัติ" : "✅ อนุมัติบท";
@@ -92,7 +115,7 @@ async function pollEvents() {
   if (S.running) renderMonitor();
 }
 async function loadSeriesQuiet() { S.series = await api("/api/blocky/series"); renderSide(); }
-function schedule() { clearTimeout(S.timer); S.timer = setTimeout(async () => { try { await pollEvents(); } catch (e) { /* keep polling */ } schedule(); }, S.running ? 1000 : 4000); }
+function schedule() { clearTimeout(S.timer); S.timer = setTimeout(async () => { try { await pollEvents(); if (Date.now() - (S.looked || 0) > 5000) { S.looked = Date.now(); await followLoop(); } } catch (e) { /* keep polling */ } schedule(); }, S.running ? 1000 : 4000); }
 
 function apply(ev, replay) {
   const st = ev.stage;
@@ -176,7 +199,7 @@ function renderMonitor() {
     return;
   }
   m.className = "monitor";
-  m.innerHTML = `<div class="empty">ยังไม่มีคลิป — ${d.approved ? "กด 🎬 สร้างคลิป" : d.script ? "อ่านบทแล้วกด ✅ อนุมัติบท" : "กด ✨ สร้างตอนใหม่"}</div>`;
+  m.innerHTML = `<div class="empty">ยังไม่มีคลิป — ${byLoop() ? "Autopilot จะเรนเดอร์ให้เองเมื่อถึงขั้นนี้" : d.approved ? "กด 🎬 สร้างคลิป" : d.script ? "อ่านบทแล้วกด ✅ อนุมัติบท" : "กด ✨ สร้างตอนใหม่"}</div>`;
 }
 
 // ------------------------------------------------------------------ tabs
@@ -217,8 +240,11 @@ $("#approveBtn").onclick = () => act(S.data?.approved ? "unapprove" : "approve")
 $("#buildBtn").onclick = () => act("build");
 $("#stopBtn").onclick = () => confirm("หยุดงานที่กำลังรัน?") && act("stop");
 $("#stageSel").onchange = (e) => { const v = e.target.value; e.target.value = ""; if (v) act("build", { only: v }); };
-$("#seriesSel").onchange = (e) => { S.slug = e.target.value; S.ep = null; renderSide(); const last = cur()?.episodes.at(-1); if (last) selectEp(last.n); };
-$("#epList").onclick = (e) => { const el = e.target.closest(".ep"); if (el) selectEp(+el.dataset.n); };
+$("#autoChk").onchange = (e) => setFollow(e.target.checked).catch((x) => toast(x.message, true));
+$("#loopBar").onclick = (e) => e.target.id === "goLive" && setFollow(true).catch((x) => toast(x.message, true));
+const byHand = () => { S.follow = false; $("#autoChk").checked = false; }; // you chose something else: stay there
+$("#seriesSel").onchange = (e) => { byHand(); S.slug = e.target.value; S.ep = null; renderSide(); const last = cur()?.episodes.at(-1); if (last) selectEp(last.n); };
+$("#epList").onclick = (e) => { const el = e.target.closest(".ep"); if (el) { byHand(); selectEp(+el.dataset.n).then(loopBar); } };
 $("#tabs").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; for (const x of $("#tabs").children) x.classList.toggle("on", x === b); for (const t of ["script", "timeline", "snaps", "qa"]) $("#tab_" + t).classList.toggle("hidden", t !== b.dataset.t); };
 document.addEventListener("click", (e) => { const z = e.target.dataset?.zoom; if (z) { const d = document.createElement("div"); d.className = "zoom"; d.innerHTML = `<img src="${z}">`; d.onclick = () => d.remove(); document.body.appendChild(d); } });
 function openNew(n, idea) {
@@ -230,7 +256,7 @@ $("#planList").onclick = (e) => { const b = e.target.closest("[data-plan]"); if 
 $("#newForm").onsubmit = async (e) => {
   if (e.submitter?.value !== "go") return;
   const n = +$("#newEp").value;
-  try { await post("/api/blocky/new", { s: S.slug, e: n, idea: $("#newIdea").value, model: $("#newModel").value }); toast("Claude เริ่มเขียน EP." + n); await loadSeriesQuiet(); selectEp(n); }
+  try { await post("/api/blocky/new", { s: S.slug, e: n, idea: $("#newIdea").value, model: $("#newModel").value }); toast("Claude เริ่มเขียน EP." + n); byHand(); await loadSeriesQuiet(); selectEp(n); }
   catch (err) { toast(err.message, true); }
 };
 
