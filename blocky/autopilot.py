@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import hashlib
 import json
 import os
 import re
@@ -46,7 +47,8 @@ NODES = ["plan", "research", "write", "ok_script", "build", "package", "ok_clip"
 DAY = 86400
 MODES = {"both": "you approve the script and the finished clip", "clip": "you approve the finished clip only",
          "none": "no approval; clips go up private and scheduled at least 12 h ahead"}
-CONFIG = {"mode": "clip", "days": ["tue", "thu", "sat"], "tz": "Asia/Bangkok", "buffer": 2, "month_usd": 40.0}
+DAY_TH = {"mon": "จันทร์", "tue": "อังคาร", "wed": "พุธ", "thu": "พฤหัส", "fri": "ศุกร์", "sat": "เสาร์", "sun": "อาทิตย์"}
+CONFIG = {"mode": "clip", "days": ["thu", "fri", "sat"], "tz": "Asia/Bangkok", "buffer": 2, "month_usd": 40.0}
 WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
 TRIES = 3
 
@@ -467,6 +469,9 @@ class Autopilot:
 
     def node_package(self, n, e):
         d, script = self.epdir(n), agents.read_json(self.epdir(n) / "script.json")
+        seen = agents.read_json(d / "package.json") or {}  # title and text the owner approved, for exactly this script
+        if seen.get("script_sha1") == hashlib.sha1((d / "script.json").read_bytes()).hexdigest() and covers.load(d):
+            return {"package": {k: seen[k] for k in ("title", "caption", "tags")}}
         style = {**playbook.defaults(), **e.get("knobs", {})}["title_style"]
         old = [x.get("package", {}).get("title") for x in self.store.read()["episodes"].values()]
         facts = {"script": [[l["text"], l.get("on_screen", "")] for l in script["lines"]], "plan": self.plan_of(n), "title_ideas": script["title_options"],
@@ -496,6 +501,27 @@ class Autopilot:
                                        " ".join("#" + t.replace(" ", "") for t in tags[:3]) + " #Shorts"] if x)
         return {"package": {"title": full if len(full) <= 100 else got["title"].strip()[:100], "caption": text[:4900], "tags": list(dict.fromkeys(tags))[:15]}}
 
+    def slot(self, s: dict, e: dict) -> float:
+        """The first free publishing time for this clip."""
+        cfg = s["config"]
+        lead = 12 * 3600 if cfg["mode"] == "none" else 3600
+        after = max([self.now() + lead, *[x["publish_at"] for x in s["episodes"].values() if x.get("publish_at")]])
+        return next_slot(after, cfg["days"], int({**playbook.defaults(), **e.get("knobs", {})}["publish_hour"]), cfg["tz"])
+
+    def calendar(self, count: int = 6) -> list[dict]:
+        """What goes out when: clips YouTube already holds, then the plan if every step is ready in time."""
+        s, now = self.store.read(), self.now()
+        out = [{"n": int(n), "at": e["publish_at"], "sure": True} for n, e in s["episodes"].items()
+               if e.get("video_id") and (e.get("publish_at") or 0) > now and not e.get("skipped")]
+        todo = [(int(n), e) for n, e in s["episodes"].items() if e["node"] != "done" and not e.get("video_id")]
+        new = {"knobs": playbook.load(self.sdir)["knobs"]}
+        todo += [(t["number"], new) for t in self.bible().get("episodes", []) if str(t["number"]) not in s["episodes"]]
+        for n, e in sorted(todo, key=lambda x: x[0])[:max(0, count - len(out))]:
+            at = self.slot(s, e)
+            s["episodes"][str(n)] = {**e, "publish_at": at}  # a copy: the next clip takes the slot after it
+            out.append({"n": n, "at": at, "sure": False})
+        return sorted(out, key=lambda x: x["at"])
+
     def node_ok_clip(self, n, e):
         if e.get("clip_ok"):
             return {}
@@ -518,9 +544,7 @@ class Autopilot:
         cfg, there = s["config"], self.hands.channel()
         if there["id"] != cfg.get("channel_id"):  # a shared login may point at another channel: a clip there is public and embarrassing
             raise Ask(f"บัญชีที่เชื่อมอยู่คือช่อง {there['name']} แต่ยังไม่ได้ยืนยันว่าให้โพสต์รายการนี้ลงช่องนี้: กด “ใช้ช่องนี้” ด้านบน หรือเชื่อมบัญชีของช่องที่ถูกต้อง")
-        lead = 12 * 3600 if cfg["mode"] == "none" else 3600
-        after = max([self.now() + lead, *[x["publish_at"] for x in s["episodes"].values() if x.get("publish_at")]])
-        slot = next_slot(after, cfg["days"], int({**playbook.defaults(), **e.get("knobs", {})}["publish_hour"]), cfg["tz"])
+        slot = self.slot(s, e)
 
         def save(row: dict):  # called during the upload: a crash must never lead to a second copy
             with self.store.edit() as st:
@@ -777,6 +801,23 @@ def command(series_dir: Path, act: str, ep: int | None = None, now: float | None
                 if x["node"] == "publish" and x["status"] == "human" and x.get("upload") != "sending":
                     x.update(status="ready", needs="")
             msg = f"โพสต์รายการนี้ลงช่อง {a.get('channel_name') or a['channel_id']}"
+        elif act == "schedule":
+            days, hour = [x for x in WEEK if x in (a.get("days") or [])], str(a.get("hour", ""))
+            if not days or hour not in playbook.KNOBS["publish_hour"]["options"]:
+                raise ValueError("choose at least one day and one of the offered hours")
+            pb = playbook.load(series_dir)
+            testing = (pb["experiment"] or {}).get("knob") == "publish_hour"
+            if hour != pb["knobs"]["publish_hour"]:
+                if testing:
+                    raise ValueError("กำลังทดสอบเวลาโพสต์อยู่ เปลี่ยนเวลาได้หลังการทดสอบจบ")
+                pb["knobs"]["publish_hour"] = hour
+                playbook.change(pb, f"publish_hour={hour}", "owner", now)
+                playbook.save(series_dir, pb)
+            s["config"]["days"] = days
+            for x in s["episodes"].values():  # what YouTube already holds keeps its time
+                if not x.get("video_id") and x["node"] != "done" and not testing:
+                    x["knobs"] = {**x.get("knobs", {}), "publish_hour": hour}
+            msg = f"ตารางโพสต์: {' '.join(DAY_TH[x] for x in days)} เวลา {hour}:00"
         elif act == "budget":
             usd = float(a.get("usd", 0))
             if not 1 <= usd <= 1000:
@@ -884,9 +925,10 @@ def status_text(series_dir: Path) -> str:
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["run", "tick", "status", "approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "trial"])
+    ap.add_argument("cmd", choices=["run", "tick", "status", "approve", "reject", "retry", "skip", "video", "mode", "pause", "resume", "budget", "drop_rule", "trial", "schedule"])
     ap.add_argument("series")
-    ap.add_argument("arg", nargs="?", help="episode number, or the mode / budget / rule id")
+    ap.add_argument("arg", nargs="?", help="episode number, or the mode / budget / rule id, or the days (thu,fri,sat)")
+    ap.add_argument("--hour", default="", help="schedule: 12, 17, 19 or 21")
     ap.add_argument("--note", default=""); ap.add_argument("--target", default="script", choices=["script", "shots"])
     ap.add_argument("--remember", action="store_true", help="also make the note a rule for every future episode")
     ap.add_argument("--video-id", default="")
@@ -916,7 +958,7 @@ def main():
                 sys.exit(2)
     else:
         try:
-            extra = {"mode": a.arg, "usd": a.arg, "rule": a.arg, "note": a.note, "target": a.target, "remember": a.remember, "video_id": a.video_id}
+            extra = {"mode": a.arg, "usd": a.arg, "rule": a.arg, "note": a.note, "target": a.target, "remember": a.remember, "video_id": a.video_id, "days": str(a.arg or "").split(","), "hour": a.hour}
             ep = int(a.arg) if a.cmd in ("approve", "reject", "retry", "skip", "video") and str(a.arg or "").isdigit() else None
             print(command(sdir, a.cmd, ep, **extra))
         except ValueError as exc:

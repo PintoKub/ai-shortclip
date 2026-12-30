@@ -8,7 +8,7 @@ async function call(p, b) {
 }
 function toast(msg, bad) { const t = $("#toast"); t.textContent = msg; t.className = "toast on" + (bad ? " err" : ""); clearTimeout(toast.h); toast.h = setTimeout(() => (t.className = "toast"), 4000); }
 const pct = (x) => (x == null ? "–" : Math.round(x * 100) + "%"), num = (x) => (x ?? 0).toLocaleString("en-US");
-const when = (t) => new Date(t * 1000).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const when = (t) => new Date(t * 1000).toLocaleString("th-TH", { timeZone: D?.config.tz || "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : null; };
 const EP = () => (D && D.standalone ? "เรื่องที่ " : "EP.");
 let D = null, slug = "", pick = null, last = {};
@@ -50,6 +50,15 @@ function graph() {
   $("#graph").innerHTML = `<svg viewBox="0 0 1134 334" role="img" aria-label="วงจรอัตโนมัติ"><defs><marker id="ar" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#8f86d6"/></marker></defs>
     ${edges.join("")}${boxes}<text class="sub" x="${lx + 12}" y="${(Y1 + H + Y2) / 2 + 4}">กฎและค่าใหม่ใช้กับตอนถัดไป</text><text class="sub" x="${(wx + sx) / 2}" y="12" text-anchor="middle">แก้</text>
     <text class="sub" x="${bx - 14}" y="${(Y1 + H + Y2) / 2 + 4}" text-anchor="end">แก้</text></svg><p class="muted">⚙ กำลังทำ · ⏱ รอเวลา · ✋ รอคุณ · ⚠ ติดปัญหา — จบวงจรแล้ว ${done} ตอน</p>${soon.length ? `<h3>ตั้งเวลาไว้บน YouTube</h3>${soon.map((e) => `<div class="item">${EP()}${e.n} ${esc(e.package?.title || e.title)} <span class="muted">เปิดสาธารณะ ${when(e.publish_at)} · <a class="ghost" target="_blank" rel="noopener" href="https://studio.youtube.com/video/${encodeURIComponent(e.video_id)}/edit">ดูหรือยกเลิกใน YouTube Studio</a></span></div>`).join("")}` : ""}`;
+}
+
+// ---------------------------------------------------------------- schedule
+const DAYS = { mon: "จ.", tue: "อ.", wed: "พ.", thu: "พฤ.", fri: "ศ.", sat: "ส.", sun: "อา." };
+function schedule() {
+  const c = D.config, hour = D.playbook.knobs.publish_hour, name = Object.fromEntries([...D.planned, ...D.episodes].map((e) => [e.n, e.title]));
+  return `<h2>ตารางโพสต์</h2><div class="row days"><div role="group" aria-label="วันที่โพสต์">${Object.entries(DAYS).map(([k, v]) => `<button class="day" data-day="${k}" aria-pressed="${c.days.includes(k)}">${v}</button>`).join("")}</div>
+    <label for="hour">เวลา</label><select id="hour">${Object.keys(D.knob_text.publish_hour).map((h) => `<option${h === hour ? " selected" : ""} value="${h}">${h}:00</option>`).join("")}</select><span class="muted">เวลาไทย · ระบบทดสอบเวลาอื่นเองเมื่อมีสถิติพอ</span></div>
+    ${D.calendar.map((x) => `<div class="item"><b>${when(x.at)}</b> ${EP()}${x.n} ${esc(name[x.n] || "")} <span class="muted">${x.sure ? "✓ ตั้งเวลาบน YouTube แล้ว" : "ตามแผน"}</span></div>`).join("")}`;
 }
 
 // ---------------------------------------------------------------- control + inbox
@@ -180,14 +189,18 @@ function put(id, html) { // repaint only what changed, never under the owner's h
   const open = [...el.querySelectorAll("details")].map((d) => d.open);
   el.innerHTML = html; last[id] = html; el.querySelectorAll("details").forEach((d, i) => (d.open = !!open[i]));
 }
-function paint() { put("control", control()); put("inbox", inbox()); graph(); put("results", results()); put("tests", tests()); put("rules", rules()); put("log", log()); }
+function paint() { put("control", control()); put("inbox", inbox()); put("schedule", schedule()); graph(); put("results", results()); put("tests", tests()); put("rules", rules()); put("log", log()); }
 async function refresh() { try { D = await call("/api/flow/state?s=" + encodeURIComponent(slug)); paint(); } catch (e) { toast(e.message, true); } }
 async function send(act, body = {}) { try { const r = await call("/api/flow/" + act, { s: slug, ...body }); toast(r.msg || "ได้แล้ว"); last = {}; document.activeElement?.blur?.(); document.querySelectorAll("#inbox textarea").forEach((t) => (t.value = "")); await refresh(); } catch (e) { toast(e.message, true); } }
 document.addEventListener("click", (ev) => {
   const b = ev.target.closest("button"); if (!b || !D) return;
   if (b.dataset.model) return modelAct(b);
   if (b.dataset.rule) return confirm("ลบกฎนี้?") && send("drop_rule", { rule: b.dataset.rule });
-  if (b.dataset.start) return confirm(`เริ่มวงจร? แต่ละตอนใช้เงิน Claude ประมาณ $2 และหยุดเองเมื่อครบ $${D.config.month_usd} ใน 30 วัน`) && (D.running ? send("resume") : send("start"));
+  if (b.dataset.start) return confirm(`เริ่มวงจร? แต่ละตอนใช้เงิน Claude ประมาณ $4 และหยุดเองเมื่อครบ $${D.config.month_usd} ใน 30 วัน`) && (D.running ? send("resume") : send("start"));
+  if (b.dataset.day) {
+    const k = b.dataset.day, days = D.config.days.includes(k) ? D.config.days.filter((x) => x !== k) : [...D.config.days, k];
+    return days.length ? send("schedule", { days, hour: D.playbook.knobs.publish_hour }) : toast("ต้องมีอย่างน้อย 1 วัน", true);
+  }
   const act = b.dataset.act, box = b.closest(".ask"); if (!act) return;
   const ep = box?.dataset.ep;
   if (act === "reject") return send(act, { ep, note: $("textarea", box).value, target: $("select", box).value, remember: $("input[type=checkbox]", box).checked });
@@ -203,6 +216,7 @@ document.addEventListener("change", (e) => {
     if (e.target.value === "none" && !confirm("คลิปจะขึ้น YouTube โดยไม่ผ่านตาคุณ (อัปแบบส่วนตัวก่อนเวลาอย่างน้อย 12 ชั่วโมง) ใช่ไหม?")) { e.target.value = D.config.mode; return; }
     send("mode", { mode: e.target.value });
   }
+  if (e.target.id === "hour") send("schedule", { days: D.config.days, hour: e.target.value });
   if (e.target.id === "usd") send("budget", { usd: +e.target.value });
   if (e.target.id === "seriesSel") { slug = e.target.value; location.hash = "s=" + slug; last = {}; pick = null; refresh(); }
 });

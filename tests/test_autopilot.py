@@ -172,6 +172,27 @@ class SafetyTests(Sim):
         command(self.sdir, "video", 1, video_id="abcdefghijk", now=clock[0])
         self.assertEqual((self.ep(1)["node"], self.ep(1)["video_id"]), ("live", "abcdefghijk"))
 
+    def test_the_owner_sets_the_posting_days_and_hour(self):
+        import datetime as dt
+        from zoneinfo import ZoneInfo
+        p, clock, h = self.make("clip")
+        flow_sim.run(p, clock, 2)
+        with self.assertRaises(ValueError):
+            command(self.sdir, "schedule", days=[], hour="19")
+        with self.assertRaises(ValueError):
+            command(self.sdir, "schedule", days=["fri"], hour="3")
+        command(self.sdir, "schedule", days=["sat", "fri"], hour="17", now=clock[0])
+        plan = p.calendar()
+        local = [dt.datetime.fromtimestamp(x["at"], ZoneInfo("Asia/Bangkok")) for x in plan]
+        self.assertTrue(all(t.hour == 17 and t.weekday() in (4, 5) for t in local))
+        self.assertEqual(len({t.date() for t in local}), len(plan))  # one clip a day at most
+        self.assertNotIn("publish_at", self.ep(1))  # looking at the plan changes nothing
+        command(self.sdir, "approve", 1, now=clock[0])
+        flow_sim.run(p, clock, 0.02)
+        self.assertEqual(self.ep(1)["publish_at"], plan[0]["at"])
+        clock[0] = plan[0]["at"] - 60  # the simulation jumps ahead in big steps
+        self.assertTrue(next(x for x in p.calendar() if x["n"] == 1)["sure"])
+
     def test_a_trial_upload_is_private_and_waits_for_the_owner_to_publish(self):
         p, clock, h = self.make("clip")
         flow_sim.run(p, clock, 1)

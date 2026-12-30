@@ -40,7 +40,7 @@ KNOBS = {
         "question": "The YouTube title must be a question.",
         "warning": "The YouTube title must be a short warning."}},
     "publish_hour": {"default": "19", "metric": "views", "margin": 0.30, "fixes": "reach", "options": {
-        "12": "Publish at 12:00.", "19": "Publish at 19:00.", "21": "Publish at 21:00."}},
+        "12": "Publish at 12:00.", "17": "Publish at 17:00.", "19": "Publish at 19:00.", "21": "Publish at 21:00."}},
 }
 WRITER_KNOBS = ("opening", "hook_type", "length", "twist_at", "spoken_lines")
 LIMITS = {"60": {"lines": (15, 21), "seconds": (50, 70)}, "45": {"lines": (12, 16), "seconds": (36, 52)}}

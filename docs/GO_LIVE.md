@@ -64,3 +64,9 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
    Google asks which account and channel: choose the one this series posts to.
 2. `/flow` → ▶. After a restart the loop comes back by itself.
 3. `scam-town` tells real cases only, each story alone, without numbers. `scam-pilot` holds the two older fictional clips: do not start its loop.
+
+## ตารางโพสต์
+
+ตั้งวันและเวลาได้ในกล่อง "ตารางโพสต์" ของหน้า `/flow` หรือ `python3 blocky/autopilot.py schedule scam-town thu,fri,sat --hour 19`
+ค่าเริ่มต้นคือ พฤหัส ศุกร์ เสาร์ 19:00 เวลาไทย (มาจากผลวิจัยข้ามช่อง ยังไม่ใช่สถิติของช่องเรา) เมื่อมีสถิติพอ ลูปจะทดสอบเวลาอื่นเอง
+คลิปที่ YouTube รับไปแล้วจะไม่เลื่อนตามตารางใหม่

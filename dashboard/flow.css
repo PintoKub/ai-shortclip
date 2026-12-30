@@ -61,3 +61,6 @@ details summary { cursor: pointer; color: var(--muted); font-size: 14px; margin:
 .covers { display: flex; gap: 12px; margin: 12px 0; } .covers button { flex: 0 1 132px; padding: 5px; background: none; border: 3px solid transparent; border-radius: 14px; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer; }
 .covers button[aria-pressed="true"] { border-color: var(--good, #2fd27a); color: inherit; } .covers button:hover { border-color: #fff8; } .covers img { width: 100%; aspect-ratio: 9/16; border-radius: 9px; display: block; margin-bottom: 4px; }
 #log .item { padding: 5px 0; } #log time { color: var(--muted); font-size: 12px; margin-right: 8px; }
+.days { display: flex; justify-content: flex-start; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+.day { min-width: 44px; min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; cursor: pointer; margin-right: 4px; }
+.day[aria-pressed="true"] { background: var(--lime); color: #14102b; border-color: var(--lime); font-weight: 700; }

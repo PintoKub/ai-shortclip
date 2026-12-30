@@ -1,0 +1,60 @@
+{
+ "key": "b5512465f84d360f",
+ "rounds": [
+  [
+   {
+    "line": "l01",
+    "kind": "text_collision",
+    "detail": "Subtitle lies across the body text of the contract held at chest height.",
+    "fix": "Raise the contract to just under the chin, or lower it below the subtitle band.",
+    "word": "",
+    "by": "eyes"
+   },
+   {
+    "line": "l04",
+    "kind": "text_collision",
+    "detail": "Subtitle covers the body text and seal of the fake document the line is about.",
+    "fix": "Raise the document and frame wider so the whole page sits above the subtitles.",
+    "word": "",
+    "by": "eyes"
+   },
+   {
+    "line": "l09",
+    "kind": "text_unreadable",
+    "detail": "The red banner at the top is cut off by the frame edge and crowds the series tag.",
+    "fix": "Tilt the camera up or pull back so the whole banner shows below the tag, or move the banner fully out of frame.",
+    "word": "",
+    "by": "eyes"
+   },
+   {
+    "line": "l14",
+    "kind": "text_collision",
+    "detail": "The crook's head and body cover the middle of the truck's sign, so it cannot be read.",
+    "fix": "Move the truck sideways or farther back so its lettering is clear of the crook, or remove the truck.",
+    "word": "",
+    "by": "eyes"
+   },
+   {
+    "line": "l17",
+    "kind": "text_unreadable",
+    "detail": "The police station sign runs out of the right edge of the frame.",
+    "fix": "Pull the camera back or pan right so the whole sign is inside the frame.",
+    "word": "",
+    "by": "eyes"
+   }
+  ],
+  [
+   {
+    "line": "l17",
+    "kind": "text_unreadable",
+    "detail": "The red hotline poster on the right is cut off by the frame edge: the number shows only '144' and its other text is truncated.",
+    "fix": "Move the red poster left until it is fully in frame (or widen the camera slightly), keeping it clear of the station sign and the officer.",
+    "word": "",
+    "by": "eyes"
+   }
+  ],
+  []
+ ],
+ "open": [],
+ "cost_usd": 0.8655
+}
