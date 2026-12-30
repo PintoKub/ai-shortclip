@@ -268,7 +268,7 @@ class Accounts:
             challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
             state = self._new_state(platform, {"verifier": verifier})
             q = {"client_id": c["client_id"], "redirect_uri": GOOGLE_REDIRECT, "response_type": "code",
-                 "scope": SCOPES["youtube"], "access_type": "offline", "prompt": "consent", "state": state,
+                 "scope": SCOPES["youtube"], "access_type": "offline", "prompt": "select_account consent", "state": state,
                  "code_challenge": challenge, "code_challenge_method": "S256"}
             return {"auth_url": url("google_auth") + "?" + urllib.parse.urlencode(q), "paste_back": True}
         app = self.vault.load(platform).get("app")

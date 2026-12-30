@@ -22,7 +22,10 @@ Tell the owner in a few lines what you found, and which of these two ways fits:
 
 **A. The live folder is a clean clone of this repo.** Note the current commit for the way back, `git fetch origin BRANCH`, and switch to it there.
 **B. Anything else** (another repo, local changes, Docker image). Clone this repo into a new folder next to it and leave the live one alone.
-Set `SHORTCLIP_SECRETS=/LIVE/secrets/publish` for the new copy, so it uses the saved YouTube login, and give it its own free port.
+Give it its own free port. Its YouTube login depends on the channel it posts to:
+- the same channel as the old site: `SHORTCLIP_SECRETS=/LIVE/secrets/publish`, so both share one login;
+- another channel: leave `SHORTCLIP_SECRETS` unset, so it keeps its own login in its own `secrets/publish/`. The Google app can be shared:
+  give the new copy the same `app` (best as `client_secret_file`), never the old `token` or `account`.
 
 BRANCH is `claude/wizardly-pasteur-qchpga` until it is merged into `main`.
 
@@ -57,6 +60,7 @@ Then start the dashboard on a spare port, bound to 127.0.0.1, and see that `/api
 
 ## 5. The owner's part, in the browser
 1. `/flow` shows the connected YouTube channel. Press "ใช้ช่องนี้" if it is the right one: nothing is uploaded before that.
-   Reconnect (tab ⑤ บัญชีโพสต์) only if `/flow` says that the login or the statistics permission is missing. The login is shared with the old site.
+   Connect (tab ⑤ บัญชีโพสต์) for a new channel, or if `/flow` says that the login or the statistics permission is missing.
+   Google asks which account and channel: choose the one this series posts to.
 2. `/flow` → ▶. After a restart the loop comes back by itself.
 3. EP.1 and EP.2 of `scam-town` were approved elsewhere, so the loop builds them again here and asks once more before it schedules them.

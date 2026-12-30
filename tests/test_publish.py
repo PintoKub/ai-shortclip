@@ -128,7 +128,7 @@ class AccountTests(PublishBase):
         tok = publish.sign_media(self.root, rel, ttl=60)
         self.assertEqual(publish.check_media(self.root, tok), self.video.resolve())
         self.assertIsNone(publish.check_media(self.root, tok, now=time.time() + 120))
-        self.assertIsNone(publish.check_media(self.root, tok[:-2] + "00"))
+        self.assertIsNone(publish.check_media(self.root, tok[:-1] + ("1" if tok[-1] == "0" else "0")))
         evil = publish.sign_media(self.root, "secrets/publish/youtube.json")
         self.assertIsNone(publish.check_media(self.root, evil))
 
